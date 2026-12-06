@@ -12,10 +12,17 @@ Think before building, so fewer bugs need a second pass:
   build or extend it before the screens, so nothing is built twice.
 - **Look before adding.** Grep for what already covers the feature (a list, a row, a setting) and
   extend it instead of adding a parallel one.
-- **Ask once, deeply.** Not for hands-free plan runs (they log questions instead). For a feature or an unclear request, one batch of sharp questions before
-  code (duplicates, each platform incl. TV remote and focus, empty and huge data). A half-baked ask
-  (no platform, no expected result, no repro) gets the questions even when small; a clear small fix
-  does not.
+- **Ask once, deeply, after research (user, 2026-11-20).** Not for hands-free plan runs (they log
+  questions instead). Before implementing any feature or unclear request: (1) look at the code, then
+  `WebSearch` how comparable apps and the platform docs handle it (standard mode; extended for niche
+  or very recent facts) and say in a line or two what it taught you; (2) ask ONE batch of broad, deep
+  questions as prompt questions with the `AskUserQuestion` tool (up to 4 per call, a second call if
+  more are needed), never as a wall of text. Each question has 2 to 4 options, the recommended one
+  first, labelled "(Recommended)" and preselected by position, each option with a one-line trade-off;
+  "Other" is always there. Cover duplicates, each platform incl. TV remote and focus, empty and huge
+  data, defaults and migration of existing users, what it touches (favourites, sync, search,
+  settings, privacy page), and anything the research turned up. A half-baked ask (no platform, no
+  expected result, no repro) gets the questions even when small; a clear small fix does not.
 - **Every platform, tested by machine first.** Cover each form factor with checks that run without
   a person: focus/D-pad tests, preview screenshot tests per form factor, scale tests. Manual device
   checks come after, and the leftovers are listed for the user.
@@ -26,6 +33,10 @@ Think before building, so fewer bugs need a second pass:
 - **Figma.** Read the real file, never guess values: use the `figma-reading` skill.
 - **Screenshots** use Chromium, never Google Chrome, and local headless (needs no extension, reaches
   local dev servers): `chromium-browser --headless=new --disable-gpu --no-sandbox --hide-scrollbars --window-size=W,H --screenshot=out.png --virtual-time-budget=6000 <url>`.
+- **No Artifacts (user, 2026-11-11).** Never use the Artifact tool (no quickstart, no publish) unless the user asks for
+  one by name. Show visual results (galleries, comparisons, previews, mockups) as a page inside the current project: a
+  static `index.html` with relative images under the project's `design/` folder, or a throwaway route served by the
+  project's own dev server (remove it before finishing). Give the localhost URL or the `file://` path; never a claude.ai link.
 - **Images:** do not compress, downscale or re-encode unless asked. Full-bleed and hero art keep source
   quality; a soft image needs a 2x export of its widest CSS width, not more compression.
 - **LangSync:** never run `langsync` (or any locale sync) or suggest it; only when the user asks.

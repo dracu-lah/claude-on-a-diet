@@ -3,9 +3,14 @@
     {
       "name": "claude-plugins-official",
       "repo": "anthropics/claude-plugins-official"
+    },
+    {
+      "name": "googlechrome",
+      "repo": "GoogleChrome/modern-web-guidance"
     }
   ],
   "plugins": [
-    "frontend-design@claude-plugins-official"
+    "frontend-design@claude-plugins-official",
+    "modern-web-guidance@googlechrome"
   ]
 }
