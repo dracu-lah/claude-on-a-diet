@@ -3,7 +3,8 @@
 //   node scripts/setup.mjs status
 //   node scripts/setup.mjs install [--rules] [--hooks] [--settings] [--own-skills] [--skills=default|all|none|a,b] [--plugins]
 //                                  [--all] [--link] [--settings-skip=voice,theme] [--dry-run]
-//   node scripts/setup.mjs update           # pull latest third-party skills + plugins
+//   node scripts/setup.mjs update           # pull latest unpinned third-party skills + plugins
+//   node scripts/setup.mjs pins             # pinned skills vs upstream HEAD (what is waiting for review)
 //   node scripts/setup.mjs capture          # copy this machine's ~/.claude back into the repo (owner)
 //   node scripts/setup.mjs restore [dir]    # put a backup back (latest if no dir)
 //   node scripts/setup.mjs check-private    # fail if repo files match .private-patterns
@@ -174,8 +175,41 @@ function installSkills(list) {
   if (!has('npx')) return log('! npx not found: install Node.js (https://nodejs.org) to get third-party skills');
   for (const s of list) backup(path.join('skills', s.name));
   const failed = [];
-  for (const s of list) if (run('npx', ['-y', 'skills', 'add', s.source, '-g', '-a', 'claude-code', '-s', s.name, '-y'])) failed.push(s.name);
+  // `pin` is the upstream commit that was read before it was trusted: skills installs `owner/repo#<sha>`, never newer
+  for (const s of list) if (run('npx', ['-y', 'skills', 'add', s.pin ? `${s.source}#${s.pin}` : s.source, '-g', '-a', 'claude-code', '-s', s.name, '-y'])) failed.push(s.name);
   log(failed.length ? `! skills failed: ${failed.join(', ')}` : `+ ${list.length} skills installed`);
+}
+// manifest "retired": skills replaced by newer ones. Moved to skills/.disabled (never deleted), so undo is a move back.
+function retireSkills() {
+  const names = readJson(path.join(REPO, 'manifest', 'skills.json')).retired || [];
+  const dir = path.join(CLAUDE, 'skills');
+  for (const n of names) {
+    const src = path.join(dir, n), dst = path.join(dir, '.disabled', n);
+    if (!fs.lstatSync(src, { throwIfNoEntry: false })) continue; // not installed here (a symlink counts)
+    if (exists(dst)) { log(`~ ${n}: already in skills/.disabled, left as is`); continue; }
+    backup(path.join('skills', n));
+    backup(path.join('skills', '.disabled', n));
+    log(`- skills/${n} -> skills/.disabled/${n}`);
+    if (!DRY) { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.renameSync(src, dst); }
+  }
+}
+// manifest/plugins.json "retired": plugins replaced by newer ones
+function retirePlugins() {
+  if (!has('claude')) return;
+  for (const p of readJson(path.join(REPO, 'manifest', 'plugins.json')).retired || []) run('claude', ['plugin', 'uninstall', p]);
+}
+// drift report: which pinned skills have a newer upstream commit waiting for review
+function pins() {
+  const seen = new Map();
+  for (const s of readJson(path.join(REPO, 'manifest', 'skills.json')).skills || []) {
+    if (!s.pin) continue;
+    if (!seen.has(s.source)) {
+      const r = spawnSync('git', ['ls-remote', `https://github.com/${s.source}.git`, 'HEAD'], { stdio: 'pipe', shell: WIN, encoding: 'utf8' });
+      seen.set(s.source, String(r.stdout || '').split('\t')[0] || null);
+    }
+    const head = seen.get(s.source);
+    log(`${s.name.padEnd(36)} ${s.source.padEnd(28)} pin ${s.pin.slice(0, 7)}  upstream ${head ? head.slice(0, 7) : '?'}  ${head === s.pin ? 'current' : head ? 'NEWER, read the diff before bumping the pin' : 'unreachable'}`);
+  }
 }
 function installPlugins() {
   if (!has('claude')) return log('! claude CLI not on PATH: plugins skipped');
@@ -231,7 +265,8 @@ function install() {
   if (flag('settings')) installSettings(flag('hooks'));
   if (flag('own-skills')) for (const d of fs.readdirSync(path.join(CFG, 'skills'))) place(path.join(CFG, 'skills', d), path.join('skills', d));
   installSkills(selectedSkills());
-  if (flag('plugins')) installPlugins();
+  if (selectedSkills().length) retireSkills();
+  if (flag('plugins')) { installPlugins(); retirePlugins(); }
   if (flag('mcp')) installMcp(); // after plugins, so plugin MCPs are found
   if (MISSING.size) log(`\n! No value for: ${[...MISSING].join(', ')}. Run: node scripts/setup.mjs set ${[...MISSING].map((k) => `${k}=...`).join(' ')}  then install again`);
   if (BACKUP && !DRY) { fs.mkdirSync(BACKUP, { recursive: true }); writeJson(path.join(BACKUP, '.created.json'), [...CREATED]); writeJson(path.join(BACKUP, '.backed-up.json'), [...BACKED]); }
@@ -280,7 +315,9 @@ function status() {
 }
 
 function update() {
-  if (has('npx')) run('npx', ['-y', 'skills', 'update', '-g', '-y']);
+  // pinned skills are bumped by hand (see `pins`), so only the unpinned ones are updated
+  const free = (readJson(path.join(REPO, 'manifest', 'skills.json')).skills || []).filter((s) => !s.pin).map((s) => s.name);
+  if (has('npx') && free.length) run('npx', ['-y', 'skills', 'update', ...free, '-g', '-y']);
   if (has('claude')) { run('claude', ['plugin', 'marketplace', 'update']); for (const p of readJson(path.join(REPO, 'manifest', 'plugins.json')).plugins || []) run('claude', ['plugin', 'update', p]); }
 }
 
@@ -345,4 +382,4 @@ function set() {
   log(`Saved ${Object.keys(vals).join(', ')} to ${PROFILE}`);
 }
 
-({ install, restore, set, 'mcp-list': mcpList, status, update, capture, 'check-private': checkPrivate }[cmd] || (() => { log(`Unknown command: ${cmd}`); process.exit(2); }))();
+({ install, restore, set, 'mcp-list': mcpList, status, update, pins, capture, 'check-private': checkPrivate }[cmd] || (() => { log(`Unknown command: ${cmd}`); process.exit(2); }))();

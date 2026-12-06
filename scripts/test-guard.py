@@ -32,5 +32,16 @@ for want, setup in ((0, None), (2, 'matching')):
         bad += 1
         print(f'MISMATCH want {want} got {got}: bare push on feat/y, push.default={setup}')
 
+# UI ask-first reminder: fires on UI work, stays quiet on a small fix and on non-UI prompts
+import importlib.util
+spec = importlib.util.spec_from_file_location('token_guard', hook)
+tg = importlib.util.module_from_spec(spec); spec.loader.exec_module(tg)
+for want, prompt in ((True, 'add a testimonials section to the home page'), (True, 'redesign the hero card'),
+                     (False, 'fix the typo in the footer'), (False, 'bump the dependency and run tests'),
+                     (False, 'git log since friday')):
+    if bool(tg.ui_gate(prompt)) != want:
+        bad += 1
+        print(f'MISMATCH ui_gate want {want}: {prompt}')
+
 print('guard cases:', 'all pass' if not bad else f'{bad} failed')
 sys.exit(1 if bad else 0)

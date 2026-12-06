@@ -113,6 +113,9 @@ def main():
             ctx.append(model_gate(d, n, last_req, switched, set_effort))
         except Exception:
             pass
+        ui = ui_gate(d.get('prompt') or '')
+        if ui:
+            ctx.append(ui)
         if ctx:
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
                 "additionalContext": "\n\n".join(ctx)}}))
@@ -188,6 +191,20 @@ def model_id(name):
     m = re.search(r'(Fable|Opus|Sonnet|Haiku)\s*([\d.]+)', name, re.I)
     return f"claude-{m.group(1).lower()}-{m.group(2).replace('.', '-')}" if m else name
 
+UI_WORDS = re.compile(r'\b(ui|ux|page|screen|section|component|hero|card|navbar|header|footer|layout|landing|'
+                      r'design|redesign|restyle|mockup|modal|sidebar|form|button|animation|theme)s?\b', re.I)
+SMALL_FIX = re.compile(r'\b(typo|colou?r|padding|margin|font size|spelling|rename)\b', re.I)
+
+def ui_gate(prompt):
+    """Advisory reminder of the reference-and-content rule on UI-sounding prompts (never blocks)."""
+    if not UI_WORDS.search(prompt) or (SMALL_FIX.search(prompt) and len(prompt) < 160):
+        return ''
+    return ("ASK FIRST (hook, advisory): this looks like UI work. Unless it is a clear small fix, ask the user for the "
+            "REFERENCE (URL, Figma node, screenshot, or 'free design') and the CONTENT (real copy, images, numbers "
+            "per section, who supplies them, what is placeholder) before building. Never invent copy, stock art or "
+            "a look; list what is missing for the client. A feature touching 3+ files or a new screen is grilled "
+            "(`grilling` skill, rounds via AskUserQuestion). Hands-free plan runs log the gaps instead of asking.")
+
 def model_gate(d, n, last_req, switched, set_effort):
     try:
         st = json.load(open(SETTINGS))
@@ -234,9 +251,10 @@ def model_gate(d, n, last_req, switched, set_effort):
                    "do not stop mid-task, a switch re-reads the whole history uncached.")
     return "\n".join(out)
 
-try:
-    sys.exit(main())
-except SystemExit:
-    raise
-except Exception:
-    sys.exit(0)
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except Exception:
+        sys.exit(0)

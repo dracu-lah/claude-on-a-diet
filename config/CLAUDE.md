@@ -12,8 +12,9 @@ Think before building, so fewer bugs need a second pass:
   build or extend it before the screens, so nothing is built twice.
 - **Look before adding.** Grep for what already covers the feature (a list, a row, a setting) and
   extend it instead of adding a parallel one.
-- **Ask once, deeply, after research (user, 2026-11-20).** Not for hands-free plan runs (they log
-  questions instead). Before implementing any feature or unclear request: (1) look at the code, then
+- **Ask once, deeply, after research (user, 2026-11-20).** For features that touch fewer than 3 files and
+  are not a new screen, and for unclear requests. Not for hands-free plan runs (they log
+  questions instead). Before implementing: (1) look at the code, then
   `WebSearch` how comparable apps and the platform docs handle it (standard mode; extended for niche
   or very recent facts) and say in a line or two what it taught you; (2) ask ONE batch of broad, deep
   questions as prompt questions with the `AskUserQuestion` tool (up to 4 per call, a second call if
@@ -23,6 +24,34 @@ Think before building, so fewer bugs need a second pass:
   data, defaults and migration of existing users, what it touches (favourites, sync, search,
   settings, privacy page), and anything the research turned up. A half-baked ask (no platform, no
   expected result, no repro) gets the questions even when small; a clear small fix does not.
+- **Reference and content first (user, 2026-12-06).** Before building or restyling any UI (a screen,
+  section, component or page) ask for two things, even when the rest is clear: (1) the **reference**:
+  a URL, Figma node or screenshot to match, or an explicit "no reference, free design"; if the
+  project has none, say so, never invent a look; (2) the **content**: the real copy, images, numbers
+  and names for each section, who supplies them, and what is placeholder; list what is missing for
+  the client instead of filling it with invented text or stock art. A clear small fix (a colour, a
+  typo, a known bug) skips this. The prompt hook adds a one-line reminder on UI-sounding prompts;
+  it advises and never blocks. Hands-free runs use the plan's reference and content, and log what
+  is missing under "Decisions made by Claude".
+- **Grill big features (user, 2026-12-06).** A feature that touches 3 or more files, or any new
+  screen, is grilled instead of getting the one batch: after the research step, use the `grilling`
+  skill (a design tree worked in rounds, the whole frontier per round, a recommended answer on each
+  question) and ask each round with `AskUserQuestion` (up to 4 per call, recommended option first,
+  one-line trade-off on each). Repeat until the frontier is empty, then wait for the user to confirm
+  the shared understanding before any code. Finding facts is Claude's job (read the code, search),
+  never a question. `/grill-me` runs it on any plan or design on request.
+- **Code-quality skills.** Before every commit run `deslop` on the diff against main (it keeps
+  behaviour and ends with a 1 to 3 sentence summary); workers in a plan run do it too. Only on
+  request: `thermo-nuclear-code-quality-review` (harsh maintainability review of a branch),
+  `improve-codebase-architecture` (deepening report, written to the OS temp dir, grilled after),
+  `migrate-oxlint` (only when moving a project from ESLint to Oxlint). A project with no way to
+  drive its app the way a user does gets `create-verification-skill` once.
+- **UI skills (replaces web-design-guidelines and frontend-design, retired 2026-12-06).**
+  `impeccable` designs, shapes and critiques; `better-interface` reviews a screen or flow as one
+  ranked report before it is called done, and `better-ui`, `better-typography`, `better-colors`,
+  `better-accessibility`, `better-layout`, `better-writing` go deep on one discipline; motion is
+  `emil-design-eng` (building), `review-animations` and `improve-animations` (auditing). Values
+  still come from the real reference (`figma-reading`, `reference-extract`), never from a skill's taste.
 - **Every platform, tested by machine first.** Cover each form factor with checks that run without
   a person: focus/D-pad tests, preview screenshot tests per form factor, scale tests. Manual device
   checks come after, and the leftovers are listed for the user.

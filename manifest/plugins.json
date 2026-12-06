@@ -10,7 +10,9 @@
     }
   ],
   "plugins": [
-    "frontend-design@claude-plugins-official",
     "modern-web-guidance@googlechrome"
+  ],
+  "retired": [
+    "frontend-design@claude-plugins-official"
   ]
 }
