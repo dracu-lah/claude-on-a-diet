@@ -6,7 +6,7 @@
   prompt : UserPromptSubmit, warns on long sessions and blocks very long ones until /clear,
            and adds the model gate (current model and effort, routing from ~/.claude/models.md).
 Fails open: any error in here lets the action through."""
-import shlex, subprocess, json, os, re, sys
+import shlex, subprocess, json, os, re, sys, time
 
 READ_MAX_BYTES = 30_000
 WARN_CALLS, BLOCK_CALLS = 300, 1000
@@ -77,7 +77,7 @@ def main():
     elif mode == 'prompt':
         if (d.get('prompt') or '').lstrip().startswith('/'):
             return 0
-        n, last_req, switched, set_effort = 0, None, None, None
+        n, last_req, switched, set_effort, compacted = 0, None, None, None, False
         try:
             f = open(d.get('transcript_path') or '', errors='ignore')
         except OSError:
@@ -91,7 +91,7 @@ def main():
                     last_req, switched, set_effort = line, None, None
                 elif '"subtype":"compact_boundary"' in line:
                     # history is now a summary: cache is cold anyway, so treat it as a fresh session
-                    n = 0
+                    n, compacted = 0, True
                 elif '<local-command-stdout>' in line:
                     out = command_stdout(line)
                     m = SET_MODEL.search(out)
@@ -105,20 +105,31 @@ def main():
                   f"history. Update the plan's Progress section and move the remaining "
                   f"tasks to worker subagents (or the user runs /clear and the resume prompt).", file=sys.stderr)
             return 2
-        ctx = []
+        ctx, warn = [], None
         if n >= WARN_CALLS:
             ctx.append(f"TOKEN GUARD: session is at {n} model calls (blocks at {BLOCK_CALLS}). "
                 "Keep the plan Progress section current and run the remaining work in worker subagents.")
         try:
-            ctx.append(model_gate(d, n, last_req, switched, set_effort))
+            g = model_gate(d, n, last_req, switched, set_effort, compacted)
+            if g.get('block'):
+                # first prompt of a fresh session: a switch is free here, so stop and say how
+                print(json.dumps({"decision": "block", "reason": g['block']}))
+                return 0
+            ctx.append(g['ctx'])
+            warn = g.get('warn')
         except Exception:
             pass
         ui = ui_gate(d.get('prompt') or '')
         if ui:
             ctx.append(ui)
+        out = {}
+        if warn:
+            out["systemMessage"] = warn
         if ctx:
-            print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
-                "additionalContext": "\n\n".join(ctx)}}))
+            out["hookSpecificOutput"] = {"hookEventName": "UserPromptSubmit",
+                                         "additionalContext": "\n\n".join(ctx)}
+        if out:
+            print(json.dumps(out))
     return 0
 
 def push_ok(cmd, cwd, before=''):
@@ -205,7 +216,128 @@ def ui_gate(prompt):
             "a look; list what is missing for the client. A feature touching 3+ files or a new screen is grilled "
             "(`grilling` skill, rounds via AskUserQuestion). Hands-free plan runs log the gaps instead of asking.")
 
-def model_gate(d, n, last_req, switched, set_effort):
+# Prompt tier guess for the loud gate (2026-12-09). Keyword based, so it errs towards None (no check).
+BUG = re.compile(r'\b(crash\w*|freez\w*|hangs?|race|deadlock\w*|concurren\w*|data loss|corrupt\w*|security|'
+                 r'vulnerab\w*|root cause|unknown cause|investigate|leak\w*|anr)\b', re.I)
+DESIGN = re.compile(r'\b(plan|planning|architect\w*|design(?!\s+system)|redesign|hooks?|release risk|grill\w*|'
+                    r'strategy|approach)\b', re.I)
+FROM_PLAN = re.compile(r'\b(from|in|per|follow(?:ing)?|run|execute|resume)\s+(?:the\s+|this\s+|my\s+|a\s+)?'
+                       r'(?:written\s+)?plan\b|\bplan\s+file\b|\bplan\.md\b|\bprogress section\b', re.I)
+BUILD = re.compile(r'\b(fix|add|implement|build|refactor|make|create|change|update|write|remove|delete|rename|'
+                   r'migrate|port|install|bump|ship|wire|convert|rewrite|move|replace|set up|deploy|merge|commit|'
+                   r'go ahead|start (?:working|on))\b', re.I)
+QUESTION = re.compile(r'^\s*(what|what\'?s|how|why|where|which|who|when|is|are|was|were|does|do|did|can|could|'
+                      r'will|would|should|has|have|explain|show me|tell me|list)\b'
+                      r'|\b(status|dsr|look ?up|summari[sz]e)\b', re.I)
+CHOICE = re.compile(r'\bshould (?:i|we) (?:use|pick|go with)\b|\bwhich (?:one|library|approach|database|framework)\b'
+                    r'|\btrade-?offs?\b|\bversus\b|\bvs\.?\s', re.I)  # a choice between options is design
+HANDS_FREE = re.compile(r'hands[- ]?free', re.I)
+RANK = {'haiku': 0, 'sonnet': 1, 'opus': 2}
+STATE_DIR = os.path.join(CLAUDE_DIR, 'cache', 'model-gate')
+
+def tier(prompt):
+    """'haiku' (question, lookup), 'sonnet' (build), 'opus' (plan, design, unknown-cause bug) or None."""
+    p = prompt.strip()
+    if len(p) < 12 and '?' not in p:
+        return None  # 'ok', 'continue', 'yes'
+    if BUG.search(p) or CHOICE.search(p):
+        return 'opus'
+    build = BUILD.search(p)
+    if ('?' in p or QUESTION.search(p)) and not build:
+        return 'haiku' if len(p) < 600 else None
+    if DESIGN.search(p) and not FROM_PLAN.search(p):
+        return 'opus'
+    return 'sonnet' if build else None
+
+def family(model, mode):
+    """Model the turn really runs on: opusplan is Opus in plan mode, Sonnet otherwise."""
+    m = (model or '').lower()
+    if 'opusplan' in m:
+        return 'opus' if mode == 'plan' else 'sonnet'
+    return next((f for f in RANK if f in m), None)
+
+def pretty(model):
+    m = re.match(r'claude-(\w+)-(\d+)(?:-(\d+))?', model or '')
+    return f"{m.group(1).capitalize()} {m.group(2)}{'.' + m.group(3) if m.group(3) else ''}" if m else model
+
+ROUTE = {
+    'haiku': "question or lookup: answer from context in a few lines if you can, else hand it to `quick` (Haiku).",
+    'sonnet': "build or fix: brief `builder` (Sonnet medium; isolation worktree when another worker runs), then "
+              "`reviewer` on its diff. Edit here yourself only for a one-line change.",
+    'opus': "plan, design, choice or unknown-cause bug: research facts via `quick` or `deep`, ask the user here "
+            "(one batch, or grill for 3+ files or a new screen), then hand the plan writing or the hunt to `deep` (Opus high).",
+}
+
+def verdict(prompt, model, mode, fresh, switched, last_tier, orch=False):
+    """(tier, block reason or None, visible warning or None, extra context or None). Pure, for tests.
+    orch: the user talks to an orchestrator on purpose (CLAUDE_GATE_MODE=orchestrate), so the gate routes
+    each prompt to a tier agent instead of asking for a model switch."""
+    t = tier(prompt)
+    if orch == 'plan' and t != 'haiku':
+        return t, None, None, (
+            "ROUTE (plan mode): research facts via `quick` (lookups) or `deep` (hard questions), read only; ask "
+            "the user here (one batch, or grill for 3+ files or a new screen); write the plan with per-task headers "
+            "`agent:` (quick, builder or deep), `model:`, `depends:`, `files:` and a `reviewer` step per task, so "
+            "auto mode can run it hands-free.")
+    if orch:
+        hint = ROUTE.get(t, "continue the current task; delegate new work by tier.")
+        return t, None, None, (f"ROUTE ({orch} mode): " + hint + " Up to 3 workers at once on files that "
+                               "do not overlap; keep this session thin (briefs and one-line results only).")
+    fam = family(model, mode)
+    if not t or not fam or '--stay' in prompt or HANDS_FREE.search(prompt):
+        return t, None, None, None
+    plan = 'opusplan' in model.lower()
+    if t == fam or (plan and t == 'sonnet'):  # opusplan in plan mode may plan a build
+        return t, None, None, None
+    name = 'opusplan' if plan else pretty(model)
+    if t == 'haiku':
+        fix = ("`/q <question>` answers it on Haiku for one turn, or `/model haiku` and resend")
+        what = 'a question or lookup'
+    elif t == 'opus':
+        fix = ('Shift+Tab into plan mode (Opus plans, Sonnet builds after you approve)' if plan
+               else '`/model opus` (or `/model opusplan` and plan mode)')
+        what = 'planning, design or a bug with an unknown cause'
+    else:
+        fix = '`/model sonnet` (or `/model opusplan`)'
+        what = 'a build or fix'
+    line = f"Model gate: this looks like {what}, and you are on {name}. Better fit: {fix}."
+    # block only where a switch is free (fresh session, no deliberate /model yet), and never
+    # to stop a stronger model from doing a build (a fix may hide an unknown cause)
+    if fresh and not switched and not (t == 'sonnet' and RANK[fam] > RANK[t]):
+        return t, line + " Add --stay to keep this model.", None, None
+    if fresh or switched or t != last_tier:
+        extra = None
+        if t == 'haiku':
+            extra = ("QUICK ANSWER: this prompt is a pure question on a pricier model. If answering needs file "
+                     "reads, searches or commands, hand it to the `quick` subagent (Haiku) with a self-contained "
+                     "brief and relay its answer; if the answer is already in context, answer in a few lines.")
+        return t, None, line, extra
+    return t, None, None, None
+
+def last_tier(sid, new=None):
+    """Tier of the previous prompt in this session (mid-session warnings fire on a tier change only)."""
+    sid = re.sub(r'[^\w-]', '', sid or '')[:80]
+    if not sid:
+        return None
+    p = os.path.join(STATE_DIR, sid)
+    try:
+        old = open(p).read().strip() or None
+    except OSError:
+        old = None
+    if new and new != old:
+        try:
+            os.makedirs(STATE_DIR, exist_ok=True)
+            with open(p, 'w') as f:
+                f.write(new)
+            now = time.time()
+            for e in os.scandir(STATE_DIR):
+                if now - e.stat().st_mtime > 7 * 86400:
+                    os.remove(e.path)
+        except OSError:
+            pass
+    return old
+
+def model_gate(d, n, last_req, switched, set_effort, compacted=False):
     try:
         st = json.load(open(SETTINGS))
     except Exception:
@@ -223,13 +355,26 @@ def model_gate(d, n, last_req, switched, set_effort):
             model, effort = params.get('model'), find_key(params, 'effort')
         model = model or st.get('model') or 'unknown'
     model = ALIASES.get(model, model)
-    effort = (set_effort or os.environ.get('CLAUDE_CODE_EFFORT_LEVEL') or effort
+    live = d.get('effort')  # hook input carries the live level on newer builds
+    live = live.get('level') if isinstance(live, dict) else None
+    effort = (set_effort or os.environ.get('CLAUDE_CODE_EFFORT_LEVEL') or live or effort
               or ((st.get('modelSettings') or {}).get(model) or {}).get('effortLevel')
               or st.get('effortLevel') or 'default')
     prompt = d.get('prompt') or ''
     head = f"MODEL GATE (hook): current model {model}, effort {effort}."
     if '--stay' in prompt:
-        return head + " The user added --stay: work on this model, no model check."
+        return {'ctx': head + " The user added --stay: work on this model, no model check."}
+    prev = last_tier(d.get('session_id'))
+    # plan and auto mode route by themselves; CLAUDE_GATE_MODE=orchestrate does the same in any mode
+    pm = d.get('permission_mode')
+    orch = pm if pm in ('plan', 'auto') else None
+    if not orch and (os.environ.get('CLAUDE_GATE_MODE') or (st.get('env') or {}).get('CLAUDE_GATE_MODE')) == 'orchestrate':
+        orch = 'orchestrate'
+    t, block, warn, extra = verdict(prompt, model, d.get('permission_mode'), n == 0 and not compacted,
+                                    bool(switched), prev, orch)
+    if block:
+        return {'block': block}
+    last_tier(d.get('session_id'), t)
     try:
         md = open(MODELS_MD).read()
     except Exception:
@@ -249,7 +394,11 @@ def model_gate(d, n, last_req, switched, set_effort):
         out.append("Mid-session: only when this prompt starts a new task of another tier (routing in "
                    "~/.claude/models.md), name the right model in one line (or use it for a worker subagent); "
                    "do not stop mid-task, a switch re-reads the whole history uncached.")
-    return "\n".join(out)
+    if warn:
+        out.append(f"The user was shown: \"{warn}\" Start the work anyway, no need to repeat it.")
+    if extra:
+        out.append(extra)
+    return {'ctx': "\n".join(out), 'warn': warn}
 
 if __name__ == '__main__':
     try:

@@ -19,14 +19,31 @@ date the line.
 | Opus in plan mode, else Sonnet (the name `/model opusplan` shows, added 2026-11-04) | same as the `opusplan` row: Opus plans, Sonnet builds | as set (high in plan mode, medium after) |
 | claude-fable-5-1 | not profiled yet: the gate never picks it until a row is added here | |
 
-Gate rules (rev 2026-11-07): never stop. When the model or effort is off, name the better one in
-one line and start the work. Hands-free plan runs pick the model per task in worker subagents. `opusplan` passes for both planning
-and building. Mid-task, never stop: a switch makes the whole history re-read without the prompt
-cache, so recommend it for after the next `/clear` instead. Right after `/compact` counts as a
-fresh session (the cache is cold anyway), so the full check runs again (2026-11-02).
+Gate rules (rev 2026-12-09, loud gate): no hook can switch the model, so the gate makes the switch
+cheap to do by hand. The hook guesses the prompt's tier from keywords (question, build, or plan,
+design and unknown-cause bug).
+- **Fresh session** (first prompt, or after `/clear`, with no `/model` typed yet): a prompt the model
+  does not fit is blocked with the exact command (`/q <question>`, `/model haiku`, `/model opus`,
+  Shift+Tab into plan mode on `opusplan`). A stronger model on a build only warns (a fix may hide an
+  unknown cause). `--stay` in the prompt keeps the model.
+- **Mid-session and after `/compact`**: never blocks; shows a visible warning only when the tier
+  changes from the last prompt, and a pure question is handed to the `quick` subagent (Haiku) when it
+  needs reads, or answered from context in a few lines.
+- **Plan and auto mode route by themselves** (or any mode with `CLAUDE_GATE_MODE=orchestrate`): no
+  block, no warning; you talk to the orchestrator (best: Opus at medium effort) and the gate tells it
+  which agent takes the prompt. Plan mode: research via `quick` or `deep`, ask, then write the plan
+  with `agent:`, `model:`, `depends:`, `files:` per task. Auto mode: question to `quick`, build or fix
+  to `builder` (worktree) then `reviewer`, plan, design or unknown cause to `deep`.
+- **Tier agents** (`~/.claude/agents`, frontmatter beats `CLAUDE_CODE_SUBAGENT_MODEL`): `quick` Haiku
+  low (read only), `builder` Sonnet medium, `deep` Opus high, `reviewer` Sonnet medium (read only).
+  A plan task's `agent:` header names one; without it, pick by the routing table above.
+- `opusplan` fits builds always and plans in plan mode. Hands-free plan runs are never checked; they
+  pick the model per task in worker subagents. Mid-task, never switch yourself: a switch makes the
+  whole history re-read without the prompt cache.
 
-Effort follows the model: `modelSettings` in `~/.claude/settings.json` sets opus-5-5 to high and
-sonnet-5-5 to medium, so `/model` alone usually sets both. On a new release, update ALIASES in
+Effort follows the model: `modelSettings` in `~/.claude/settings.json` sets opus-5-5 to medium
+(2026-12-09: the main session orchestrates; `deep` runs Opus at high through its frontmatter) and
+sonnet-5-5 to high (`builder` runs it at medium), so `/model` alone usually sets both. On a new release, update ALIASES in
 the hook too (it resolves `opus` in settings.json to an ID for a fresh session). Use `/effort <level>` to change it.
 
 ## Claude Code features that save repeated work

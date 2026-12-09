@@ -40,7 +40,8 @@ git pull, then start configuring again
 | --- | --- |
 | `config/CLAUDE.md` | Global rules: working method, reply format, hands-free plan runs (orchestrator + worker subagents), publishing split (feature-branch push, PR and dev deploy are Claude's; prod, merge, release are yours) |
 | `config/models.md` | Which model and effort for which task (read by the model gate) |
-| `config/hooks/token_guard.py` | Hook: blocks wasteful reads/commands and user-only publishing (prod, main/dev push, force, tags, merge), adds an advisory model gate to each prompt |
+| `config/hooks/token_guard.py` | Hook: blocks wasteful reads/commands and user-only publishing (prod, main/dev push, force, tags, merge), adds a model gate to each prompt: on a fresh session it blocks a prompt the model does not fit (a question on Opus, a plan on Sonnet) and says what to type, mid-session it shows a warning when the task tier changes; `--stay` skips it |
+| `config/agents/quick.md` | Haiku subagent the gate hands pure questions to; `config/skills/q` is `/q <question>`, one turn on Haiku (both installed with `--own-skills`) |
 | `config/settings.json` | Settings (merged into yours, never replaces them) |
 | `config/settings.remove.json` | Retired values the installer takes out of yours first (merge alone only adds) |
 | `config/skills/` | My own skills (`dsr`, `figma-reading`) |

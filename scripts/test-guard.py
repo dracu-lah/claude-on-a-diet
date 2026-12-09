@@ -34,6 +34,7 @@ for want, setup in ((0, None), (2, 'matching')):
 
 # UI ask-first reminder: fires on UI work, stays quiet on a small fix and on non-UI prompts
 import importlib.util
+sys.dont_write_bytecode = True  # a __pycache__ under config/ holds the home path (privacy check)
 spec = importlib.util.spec_from_file_location('token_guard', hook)
 tg = importlib.util.module_from_spec(spec); spec.loader.exec_module(tg)
 for want, prompt in ((True, 'add a testimonials section to the home page'), (True, 'redesign the hero card'),
@@ -42,6 +43,56 @@ for want, prompt in ((True, 'add a testimonials section to the home page'), (Tru
     if bool(tg.ui_gate(prompt)) != want:
         bad += 1
         print(f'MISMATCH ui_gate want {want}: {prompt}')
+
+# loud model gate: tier guess, then block / warn / quiet per model, mode and session state
+for want, prompt in (('haiku', 'if i ask a question will it automatically switch model? i thought opus plan ran it cheap.'),
+                     ('haiku', 'what does the token guard block'), ('haiku', 'git log since friday?'),
+                     ('sonnet', 'fix the typo in the footer and add a test'), ('sonnet', 'go ahead as written'),
+                     ('opus', 'plan the export feature for every platform'), ('opus', 'the app crashes on resume'),
+                     ('opus', 'why does it crash on TV?'), ('sonnet', 'implement task 3 from the plan file'),
+                     (None, 'ok'), (None, 'continue')):
+    if tg.tier(prompt) != want:
+        bad += 1
+        print(f'MISMATCH tier want {want} got {tg.tier(prompt)}: {prompt}')
+O, S, H, P = 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'opusplan'
+Q, B, D = 'what does the token guard block?', 'fix the login bug and add a test', 'plan the export feature'
+# (want, prompt, model, mode, fresh, switched, last_tier); want: block | warn | quiet
+for want, *a in (('block', Q, O, 'default', True, False, None), ('block', Q, P, 'default', True, False, None),
+                 ('quiet', Q, H, 'default', True, False, None), ('block', D, S, 'default', True, False, None),
+                 ('block', D, P, 'default', True, False, None), ('quiet', D, P, 'plan', True, False, None),
+                 ('quiet', B, P, 'plan', True, False, None), ('quiet', B, S, 'default', True, False, None),
+                 ('warn', B, O, 'default', True, False, None), ('block', B, H, 'default', True, False, None),
+                 ('warn', Q, O, 'default', False, False, 'sonnet'), ('quiet', Q, O, 'default', False, False, 'haiku'),
+                 ('warn', Q, O, 'default', True, True, None), ('quiet', Q + ' --stay', O, 'default', True, False, None),
+                 ('quiet', 'run private/plans/x.md hands-free', O, 'default', True, False, None),
+                 ('quiet', Q, 'unknown', 'default', True, False, None)):
+    _, block, warn, _ = tg.verdict(*a)
+    got = 'block' if block else 'warn' if warn else 'quiet'
+    if got != want:
+        bad += 1
+        print(f'MISMATCH verdict want {want} got {got}: {a}')
+# orchestrate mode: never blocks or warns, routes each tier to its agent
+for orch, prompt, agent in (('auto', Q, '`quick`'), ('auto', B, '`builder`'), ('auto', D, '`deep`'),
+                            ('orchestrate', 'should we use room or sqldelight?', '`deep`'),
+                            ('plan', D, 'agent:'), ('plan', B, 'agent:'), ('plan', Q, '`quick`')):
+    _, block, warn, extra = tg.verdict(prompt, O, 'default', True, False, None, orch)
+    if block or warn or agent not in (extra or ''):
+        bad += 1
+        print(f'MISMATCH orchestrate want {agent}: {prompt} -> {extra}')
+
+# whole hook on a fresh session: a question on Opus comes back as a block JSON with the command
+cfg = tempfile.mkdtemp()
+p = subprocess.run([sys.executable, '-I', hook, 'prompt'], capture_output=True, text=True,
+                   env={**os.environ, 'CLAUDE_CONFIG_DIR': cfg},
+                   input=json.dumps({'prompt': Q, 'model': O, 'session_id': 't1', 'permission_mode': 'default',
+                                     'transcript_path': os.path.join(cfg, 'none.jsonl')}))
+try:
+    out = json.loads(p.stdout)
+except ValueError:
+    out = {}
+if out.get('decision') != 'block' or '/q' not in out.get('reason', ''):
+    bad += 1
+    print(f'MISMATCH hook fresh block: {p.stdout!r} {p.stderr!r}')
 
 print('guard cases:', 'all pass' if not bad else f'{bad} failed')
 sys.exit(1 if bad else 0)

@@ -263,7 +263,11 @@ function install() {
     for (const f of fs.readdirSync(path.join(CFG, 'hooks'))) place(path.join(CFG, 'hooks', f), path.join('hooks', f));
   }
   if (flag('settings')) installSettings(flag('hooks'));
-  if (flag('own-skills')) for (const d of fs.readdirSync(path.join(CFG, 'skills'))) place(path.join(CFG, 'skills', d), path.join('skills', d));
+  if (flag('own-skills')) {
+    for (const d of fs.readdirSync(path.join(CFG, 'skills'))) place(path.join(CFG, 'skills', d), path.join('skills', d));
+    // own subagents (quick: Haiku answers for the model gate), one file each
+    for (const f of fs.readdirSync(path.join(CFG, 'agents'))) place(path.join(CFG, 'agents', f), path.join('agents', f));
+  }
   installSkills(selectedSkills());
   if (selectedSkills().length) retireSkills();
   if (flag('plugins')) { installPlugins(); retirePlugins(); }
@@ -331,6 +335,7 @@ function capture() {
   for (const f of ['token_guard.py', 'token_guard_cases.txt']) cp(path.join(CLAUDE, 'hooks', f), path.join(CFG, 'hooks', f));
   const own = new Set([...fs.readdirSync(path.join(CFG, 'skills')), ...opt('add-skill', '').split(',').filter(Boolean)]);
   for (const d of own) cp(path.join(CLAUDE, 'skills', d), path.join(CFG, 'skills', d));
+  for (const f of fs.readdirSync(path.join(CFG, 'agents'))) cp(path.join(CLAUDE, 'agents', f), path.join(CFG, 'agents', f));
 
   const s = readJson(path.join(CLAUDE, 'settings.json'));
   for (const k of DROP_KEYS) delete s[k];
