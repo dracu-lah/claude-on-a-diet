@@ -208,6 +208,7 @@ SMALL_FIX = re.compile(r'\b(typo|colou?r|padding|margin|font size|spelling|renam
 
 def ui_gate(prompt):
     """Advisory reminder of the reference-and-content rule on UI-sounding prompts (never blocks)."""
+    return ''  # off (user, 2026-12-11): questions only when the user asks for them
     if not UI_WORDS.search(prompt) or (SMALL_FIX.search(prompt) and len(prompt) < 160):
         return ''
     return ("ASK FIRST (hook, advisory): this looks like UI work. Unless it is a clear small fix, ask the user for the "

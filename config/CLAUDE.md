@@ -12,34 +12,14 @@ Think before building, so fewer bugs need a second pass:
   build or extend it before the screens, so nothing is built twice.
 - **Look before adding.** Grep for what already covers the feature (a list, a row, a setting) and
   extend it instead of adding a parallel one.
-- **Ask once, deeply, after research (user, 2026-11-20).** For features that touch fewer than 3 files and
-  are not a new screen, and for unclear requests. Not for hands-free plan runs (they log
-  questions instead). Before implementing: (1) look at the code, then
-  `WebSearch` how comparable apps and the platform docs handle it (standard mode; extended for niche
-  or very recent facts) and say in a line or two what it taught you; (2) ask ONE batch of broad, deep
-  questions as prompt questions with the `AskUserQuestion` tool (up to 4 per call, a second call if
-  more are needed), never as a wall of text. Each question has 2 to 4 options, the recommended one
-  first, labelled "(Recommended)" and preselected by position, each option with a one-line trade-off;
-  "Other" is always there. Cover duplicates, each platform incl. TV remote and focus, empty and huge
-  data, defaults and migration of existing users, what it touches (favourites, sync, search,
-  settings, privacy page), and anything the research turned up. A half-baked ask (no platform, no
-  expected result, no repro) gets the questions even when small; a clear small fix does not.
-- **Reference and content first (user, 2026-12-06).** Before building or restyling any UI (a screen,
-  section, component or page) ask for two things, even when the rest is clear: (1) the **reference**:
-  a URL, Figma node or screenshot to match, or an explicit "no reference, free design"; if the
-  project has none, say so, never invent a look; (2) the **content**: the real copy, images, numbers
-  and names for each section, who supplies them, and what is placeholder; list what is missing for
-  the client instead of filling it with invented text or stock art. A clear small fix (a colour, a
-  typo, a known bug) skips this. The prompt hook adds a one-line reminder on UI-sounding prompts;
-  it advises and never blocks. Hands-free runs use the plan's reference and content, and log what
-  is missing under "Decisions made by Claude".
-- **Grill big features (user, 2026-12-06).** A feature that touches 3 or more files, or any new
-  screen, is grilled instead of getting the one batch: after the research step, use the `grilling`
-  skill (a design tree worked in rounds, the whole frontier per round, a recommended answer on each
-  question) and ask each round with `AskUserQuestion` (up to 4 per call, recommended option first,
-  one-line trade-off on each). Repeat until the frontier is empty, then wait for the user to confirm
-  the shared understanding before any code. Finding facts is Claude's job (read the code, search),
-  never a question. `/grill-me` runs it on any plan or design on request.
+- **Questions only on request (user, 2026-12-11; replaces "Ask once, deeply", "Reference and content
+  first" and "Grill big features").** Do not ask question batches, grilling rounds or reference and
+  content questions (`AskUserQuestion` or text) unless the user asks for them ("ask me", "grill me",
+  `/grill-me`). Instead: read the code, research where it helps, pick the recommended default for each
+  open point and build. List those choices under **Decisions** in the reply so the user can overrule
+  them. Never invent a look, copy or stock art: use the project's reference and real content, and list
+  what is missing. Still stop and wait only for a hard stop: a login, device or secret only the user
+  has, user-only publishing, or a destructive action outside the repo.
 - **Code-quality skills.** Before every commit run `deslop` on the diff against main (it keeps
   behaviour and ends with a 1 to 3 sentence summary); workers in a plan run do it too. Only on
   request: `thermo-nuclear-code-quality-review` (harsh maintainability review of a branch),
@@ -62,6 +42,11 @@ Think before building, so fewer bugs need a second pass:
 - **Figma.** Read the real file, never guess values: use the `figma-reading` skill.
 - **Screenshots** use Chromium, never Google Chrome, and local headless (needs no extension, reaches
   local dev servers): `chromium-browser --headless=new --disable-gpu --no-sandbox --hide-scrollbars --window-size=W,H --screenshot=out.png --virtual-time-budget=6000 <url>`.
+- **Alert when the user must act (user, 2026-12-11).** The user may not watch the chat. Whenever a step
+  needs them (scan a code, unlock or plug in a device, run a command, sign in, answer a question that
+  blocks the work), also run `~/.claude/hooks/alert-user.sh "Title" "step 1" "step 2"`: a full screen
+  page with large text (Chromium; `notify-send` if there is none). Close it with `--close` once they are
+  done. Never for status alone. The user may turn this off later.
 - **No Artifacts (user, 2026-11-11).** Never use the Artifact tool (no quickstart, no publish) unless the user asks for
   one by name. Show visual results (galleries, comparisons, previews, mockups) as a page inside the current project: a
   static `index.html` with relative images under the project's `design/` folder, or a throwaway route served by the
@@ -73,6 +58,35 @@ Think before building, so fewer bugs need a second pass:
 - **Emulators and VMs live on sway workspace 10** (`for_window` rule with `no_focus` in
   `~/.config/sway/config`). If a new window lands elsewhere:
   `swaymsg '[class="Emulator"] move container to workspace number 10'`. Prefer `-no-window` headless runs.
+
+## Shell and CLI tools (user, 2026-12-08)
+
+- **The shell is zsh 5.9** (login shell and the Bash tool), not bash. Write zsh-safe commands:
+  - A glob with no match is an error (`no matches found`): quote it, or use `ls dir/*(N)`.
+  - `>` refuses to overwrite an existing file (noclobber): use `>|`, or `>>` to append.
+  - Variables are not word-split (`for f in $list` is one item); arrays start at 1.
+  - Not available as in bash: `${!var}`, `read -p`, `BASH_REMATCH`, `declare -A` without `typeset -A`. `status` is read-only.
+  - A script file gets `#!/usr/bin/env bash` and runs under bash; only inline commands are zsh.
+- **Prefer** `rg`, `fd`, `jq`, `bat`, `fzf` over grep, find, cat and sed, and `ast-grep` for structural code search
+  (the `sg` alias is shadow-utils' switch-group here: always type `ast-grep`). Also used when present: `difft`
+  (`git -c diff.external=difft diff`), `shellcheck`, `shfmt`, `just`, `entr`, `hyperfine`, `tokei`, `gitleaks`, `yq`,
+  `zoxide`, `eza`, `direnv`. If one is missing, use the plain tool and say so; never install anything yourself.
+- Run `shellcheck` on any shell script you write or change, and `shfmt -d` on the diff.
+
+## Machine budget (user, 2026-12-06)
+
+The machine is shared with the user's own work; do not over-use it.
+
+- **At most 2 heavy jobs at once** (a Gradle build, an emulator, a desktop app, a Playwright run). Before
+  any build check `free -g` (available at least 7 GB) and `uptime` (load under 8), else wait.
+- **At most 3 worker subagents at once**, and only while they use different devices or files; a plan
+  with more tasks queues them. Never start a worker "to keep busy".
+- **Every worker uses its own Gradle daemon folder** (`-Dorg.gradle.daemon.registry.base=/tmp/claude-1000/gdr-<name>`)
+  and never runs `./gradlew --stop` (it kills the others'); the main session stops only its own.
+- **Clean up as you go:** when a task ends, stop its daemon, emulator, desktop app, headless sway/Telegram
+  and browsers by PID (never `pkill -f`), remove its clean merged worktree, and check `ps` for leftovers
+  before saying done. The 2026-12-06 session left 3 idle Gradle daemons (about 8 GB) and a 3 hour Chromium.
+- Tests: run the narrow suite for what changed; the full suite once per batch, not per worker.
 
 ## Reply format (user, rev 2026-11-07)
 
