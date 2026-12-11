@@ -4,14 +4,24 @@
 # The page opens in its own Chromium (separate profile) on the current sway workspace.
 set -euo pipefail
 
-dir="${TMPDIR:-/tmp}/claude-alert-user"
+umask 077
+base="${XDG_RUNTIME_DIR:-}"
+[[ -n "$base" && -d "$base" ]] || base="$HOME/.cache"
+dir="$base/claude-alert-user"
 pidfile="$dir/pid"
 mkdir -p "$dir"
+# A private folder this user owns, never a symlink planted by someone else.
+if [[ -L "$dir" || ! -O "$dir" ]]; then
+	echo "alert-user: unsafe folder $dir" >&2
+	exit 1
+fi
+chmod 700 "$dir"
+rm -f "$dir/index.html.tmp"
 
 close() {
 	if [[ -f "$pidfile" ]]; then
 		pid="$(cat "$pidfile")"
-		if kill -0 "$pid" 2>/dev/null; then kill "$pid" 2>/dev/null || true; fi
+		if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then kill "$pid" 2>/dev/null || true; fi
 		rm -f "$pidfile"
 	fi
 }
@@ -33,7 +43,7 @@ for line in "$@"; do
 	n=$((n + 1))
 done
 
-cat >"$dir/index.html" <<EOF
+cat >"$dir/index.html.tmp" <<EOF
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Action needed: $(esc "$title")</title>
@@ -60,6 +70,7 @@ cat >"$dir/index.html" <<EOF
   <div class="foot">Shown $(date '+%H:%M'). Then reply in the chat. Esc or F11 leaves full screen.</div>
 </body></html>
 EOF
+mv -f "$dir/index.html.tmp" "$dir/index.html"
 
 close
 browser="$(command -v chromium-browser || command -v chromium || true)"
