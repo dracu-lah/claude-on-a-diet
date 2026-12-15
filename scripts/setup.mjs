@@ -307,6 +307,7 @@ function install() {
   }
   if (flag('hooks')) {
     place(path.join(CFG, 'models.md'), 'models.md');
+    if (exists(path.join(CFG, 'bin'))) for (const f of fs.readdirSync(path.join(CFG, 'bin'))) place(path.join(CFG, 'bin', f), path.join('bin', f)); // qbuild
     for (const f of fs.readdirSync(path.join(CFG, 'hooks'))) place(path.join(CFG, 'hooks', f), path.join('hooks', f));
   }
   if (flag('settings')) installSettings(flag('hooks'));
