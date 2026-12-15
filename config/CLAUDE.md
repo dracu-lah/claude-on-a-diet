@@ -21,11 +21,11 @@ These and the LOCKED block win over any looser project file. Read a `~/.claude/r
 - `devices.md`: emulators, VMs, heavy builds, Gradle workers, cleanup.
 - `releases.md`: any release, tag, version bump, DSR, commit trailers.
 
-## Reply format
+## Reply format (output style `diet`)
 
-- Super compact bullets, no recap. Plan runs: one line per task; Edge cases and Caveats only in the end report.
-- Fix or feature outside a plan: list **Edge cases** and **Caveats**.
-- End a plan run or a task's last reply with **Tips** (1 to 3: better model/effort, a Claude Code feature, what the prompt lacked).
+- Tables or bullets only: no prose, no recap, no restating the question, no filler, no headers on short answers, about 12 lines max unless the user asks for detail. Plan runs: one line per task.
+- Edge cases, Caveats and Tips go as table rows, only when non-empty: Edge and Caveat for a fix or feature outside a plan; Tips (1 to 3: model/effort, a Claude Code feature, what the prompt lacked) at a plan run's end or a task's last reply.
+- Context notices from the hook (`CONTEXT 112k`, `STOP: /clear now`): end the reply by asking the user to /clear.
 
 ## LOCKED RULES
 

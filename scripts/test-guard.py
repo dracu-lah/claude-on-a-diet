@@ -95,5 +95,35 @@ if out.get('decision') == 'block' or '/model sonnet' not in out.get('systemMessa
     bad += 1
     print(f'MISMATCH hook warning: {p.stdout!r} {p.stderr!r}')
 
+# context guard: size from the transcript tail, finished task, small context quiet
+def transcript(tokens, text='working'):
+    f = os.path.join(cfg, f't{tokens}{len(text)}.jsonl')
+    with open(f, 'w') as fh:
+        fh.write('{"cut\n')
+        fh.write(json.dumps({'message': {'role': 'assistant', 'content': [{'type': 'text', 'text': text}],
+                 'usage': {'input_tokens': 10, 'cache_read_input_tokens': tokens, 'cache_creation_input_tokens': 0}}}) + '\n')
+    return f
+for want, tokens, text in (('', 30_000, 'ok'), ('finish this, then /clear', 90_000, 'ok'),
+                           ('STOP: /clear now', 150_000, 'ok'), ('finish this, then /clear', 30_000, '**Tips**\n- x')):
+    user, claude = tg.ctx_notice({'transcript_path': transcript(tokens, text), 'cwd': cfg})
+    if (want not in (user or '')) or (bool(want) != bool(claude)):
+        bad += 1
+        print(f'MISMATCH ctx_notice want {want!r}: {tokens} {text!r} -> {user!r}')
+if tg.ctx_notice({'transcript_path': os.path.join(cfg, 'missing.jsonl')}) != (None, None):
+    bad += 1
+    print('MISMATCH ctx_notice missing transcript')
+p = subprocess.run([sys.executable, '-I', hook, 'stop'], capture_output=True, text=True,
+                   input=json.dumps({'transcript_path': transcript(100_000), 'cwd': cfg}))
+if 'CONTEXT 100k' not in p.stdout:
+    bad += 1
+    print(f'MISMATCH stop hook: {p.stdout!r}')
+p = subprocess.run([sys.executable, '-I', hook, 'prompt'], capture_output=True, text=True,
+                   env={**os.environ, 'CLAUDE_CONFIG_DIR': cfg},
+                   input=json.dumps({'prompt': B, 'model': S, 'session_id': 't2', 'permission_mode': 'default',
+                                     'transcript_path': transcript(150_000)}))
+if 'STOP: /clear now' not in p.stdout or 'asking the user to /clear' not in p.stdout:
+    bad += 1
+    print(f'MISMATCH prompt context notice: {p.stdout!r}')
+
 print('guard cases:', 'all pass' if not bad else f'{bad} failed')
 sys.exit(1 if bad else 0)

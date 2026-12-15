@@ -304,6 +304,7 @@ function install() {
   if (flag('rules')) {
     place(path.join(CFG, 'CLAUDE.md'), 'CLAUDE.md');
     place(path.join(CFG, 'ref'), 'ref'); // on-demand rule files, read when CLAUDE.md points at them
+    place(path.join(CFG, 'output-styles'), 'output-styles'); // the terse "diet" output style (settings outputStyle)
   }
   if (flag('hooks')) {
     place(path.join(CFG, 'models.md'), 'models.md');
@@ -389,6 +390,7 @@ function capture() {
   cp(path.join(CLAUDE, 'CLAUDE.md'), path.join(CFG, 'CLAUDE.md'));
   cp(path.join(CLAUDE, 'models.md'), path.join(CFG, 'models.md'));
   cp(path.join(CLAUDE, 'ref'), path.join(CFG, 'ref'));
+  cp(path.join(CLAUDE, 'output-styles'), path.join(CFG, 'output-styles'));
   for (const f of ['token_guard.py', 'token_guard_cases.txt']) cp(path.join(CLAUDE, 'hooks', f), path.join(CFG, 'hooks', f));
   const own = new Set([...fs.readdirSync(path.join(CFG, 'skills')), ...opt('add-skill', '').split(',').filter(Boolean)]);
   for (const d of own) cp(path.join(CLAUDE, 'skills', d), path.join(CFG, 'skills', d));

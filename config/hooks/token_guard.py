@@ -3,12 +3,14 @@
   read   : PreToolUse on Read, blocks a whole-file read of a big text file (no limit given).
   bash   : PreToolUse on Bash, blocks a Gradle run whose full output would land in the history, and
            user-only publishing (prod deploy, main/dev push, force, tags, merge, release).
+  stop   : Stop, shows the user a one line context notice (see ctx_notice).
   prompt : UserPromptSubmit, warns on long sessions and blocks very long ones until /clear,
            and adds the model gate (current model and effort, routing from ~/.claude/models.md).
 Fails open: any error in here lets the action through."""
 import shlex, subprocess, json, os, re, sys, time
 
 READ_MAX_BYTES = 30_000
+CTX_WARN, CTX_STOP, TAIL_BYTES = 80_000, 140_000, 400_000
 WARN_CALLS, BLOCK_CALLS = 300, 1000
 CLAUDE_DIR = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude')
 MODELS_MD = os.path.join(CLAUDE_DIR, 'models.md')
@@ -73,6 +75,10 @@ def main():
                   "turn. Rerun with -q, or pipe it (2>&1 | tail -40, or | grep -E 'FAIL|error:|BUILD'), "
                   "or redirect to a scratchpad log and grep that.", file=sys.stderr)
             return 2
+    elif mode == 'stop':
+        user, _ = ctx_notice(d)
+        if user:
+            print(json.dumps({"systemMessage": user}))
     elif mode == 'prompt':
         if (d.get('prompt') or '').lstrip().startswith('/'):
             return 0
@@ -118,6 +124,13 @@ def main():
             warn = g.get('warn')
         except Exception:
             pass
+        try:
+            user, claude = ctx_notice(d)
+        except Exception:
+            user = claude = None
+        if claude:
+            ctx.append(claude)
+            warn = f"{warn}\n{user}" if warn else user
         ui = ui_gate(d.get('prompt') or '')
         if ui:
             ctx.append(ui)
@@ -130,6 +143,49 @@ def main():
         if out:
             print(json.dumps(out))
     return 0
+
+def ctx_notice(d):
+    """(user line, claude line) about context size, read from the transcript tail only. Above CTX_WARN
+    tokens, or when the last reply ended a task (it had Tips), the user is told to finish and /clear;
+    above CTX_STOP to /clear now. Both None when the context is small and the task is still going."""
+    try:
+        with open(d.get('transcript_path') or '', 'rb') as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - TAIL_BYTES))
+            lines = f.read().decode('utf-8', 'ignore').splitlines()
+    except OSError:
+        return None, None
+    for line in reversed(lines):
+        if '"usage"' not in line or '"assistant"' not in line:
+            continue
+        try:
+            m = json.loads(line).get('message') or {}
+        except ValueError:
+            continue  # first line of the tail may be cut
+        u = m.get('usage') or {}
+        tokens = sum(u.get(k) or 0 for k in ('input_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens'))
+        text = ' '.join(c.get('text', '') for c in (m.get('content') or []) if isinstance(c, dict))
+        done = bool(re.search(r'\bTips\b', text)) and tokens >= 20_000
+        k = f"{round(tokens / 1000)}k"
+        if tokens >= CTX_STOP:
+            plan = newest_plan(d.get('cwd'))
+            return (f"STOP: /clear now (handoff is in {plan})",
+                    f"CONTEXT {k}: end your reply by asking the user to /clear now; the handoff is in {plan}. "
+                    "Update the plan's Progress first if it is not current.")
+        if tokens >= CTX_WARN or done:
+            return (f"CONTEXT {k}: finish this, then /clear",
+                    f"CONTEXT {k}: finish this task, update the plan's Progress, and end your reply asking "
+                    "the user to /clear before the next task.")
+        return None, None
+    return None, None
+
+def newest_plan(cwd):
+    try:
+        base = os.path.join(cwd or '.', 'private', 'plans')
+        files = [e for e in os.scandir(base) if e.name.endswith('.md')]
+        return max(files, key=lambda e: e.stat().st_mtime).path
+    except (OSError, ValueError):
+        return "the plan's Progress section"
 
 def push_ok(cmd, cwd, before=''):
     """True for a plain push of feature branches; anything unclear stays blocked."""
@@ -271,9 +327,9 @@ def reminder(t, fam, model, plan):
     if not t or not fam:
         return None
     if fam == 'opus' and t != 'opus' and not plan:  # opusplan in plan mode may plan a build
-        return f"MODEL: on {pretty(model)}, but this is {'a question' if t == 'haiku' else 'a build or fix'}. /model sonnet"
+        return f"MODEL: {pretty(model).split()[0]} on {'a question' if t == 'haiku' else 'a build task'} -> /model sonnet"
     if fam != 'opus' and t == 'opus':
-        return "MODEL: plan, design or bug hunt on a small model. /model opus" + (" (or plan mode)" if plan else "")
+        return f"MODEL: {pretty(model).split()[0]} on a plan, design or bug hunt -> /model opus" + (" (or plan mode)" if plan else "")
     return None
 
 def verdict(prompt, model, mode, fresh, switched, last_tier, orch=False):
@@ -373,7 +429,8 @@ def model_gate(d, n, last_req, switched, set_effort, compacted=False):
     else:
         out.append("Mid-session: never switch model mid-task; for a new task of another tier use a worker.")
     if warn:
-        out.append(f"The user was shown: \"{warn}\" Start the work anyway, no need to repeat it.")
+        out.append(f"The user was shown: \"{warn}\" Begin your reply with one line asking the user to switch "
+                   "(copy that line), then do the work anyway unless they said --stay.")
     if extra:
         out.append(extra)
     return {'ctx': "\n".join(out), 'warn': warn}

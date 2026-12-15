@@ -24,6 +24,7 @@
     "defaultMode": "auto"
   },
   "model": "sonnet",
+  "outputStyle": "diet",
   "hooks": {
     "PreToolUse": [
       {
@@ -41,6 +42,16 @@
           {
             "type": "command",
             "command": "__PYTHON__ -I \"__HOME__/.claude/hooks/token_guard.py\" bash"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__PYTHON__ -I \"__HOME__/.claude/hooks/token_guard.py\" stop"
           }
         ]
       }
