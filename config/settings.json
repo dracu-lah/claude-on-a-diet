@@ -3,7 +3,9 @@
   "syncClaudeAiPlugins": false,
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
-    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50"
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50",
+    "ENABLE_STOP_REVIEW": "0",
+    "SECURITY_GUIDANCE_COMMIT_REVIEW": "off"
   },
   "permissions": {
     "deny": [
@@ -21,7 +23,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "sonnet",
   "hooks": {
     "PreToolUse": [
       {
@@ -98,7 +100,7 @@
       "effortLevel": "medium"
     },
     "claude-sonnet-5-5": {
-      "effortLevel": "high"
+      "effortLevel": "medium"
     },
     "claude-sonnet-5": {
       "effortLevel": "medium"

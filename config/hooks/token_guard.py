@@ -266,46 +266,35 @@ ROUTE = {
     'opus': "plan, design or unknown-cause bug: `deep` plans or diagnoses and ends with a fix brief; `builder` builds.",
 }
 
+def reminder(t, fam, model, plan):
+    """One loud line when the model does not fit the prompt: Opus is for plans, design and hard bugs only."""
+    if not t or not fam:
+        return None
+    if fam == 'opus' and t != 'opus' and not plan:  # opusplan in plan mode may plan a build
+        return f"MODEL: on {pretty(model)}, but this is {'a question' if t == 'haiku' else 'a build or fix'}. /model sonnet"
+    if fam != 'opus' and t == 'opus':
+        return "MODEL: plan, design or bug hunt on a small model. /model opus" + (" (or plan mode)" if plan else "")
+    return None
+
 def verdict(prompt, model, mode, fresh, switched, last_tier, orch=False):
     """(tier, block reason or None, visible warning or None, extra context or None). Pure, for tests.
-    orch: the user talks to an orchestrator on purpose (CLAUDE_GATE_MODE=orchestrate), so the gate routes
-    each prompt to a tier agent instead of asking for a model switch."""
+    Never blocks (2026-12-15): a mismatch prints one loud line. orch: plan or auto mode routes each prompt to a tier agent."""
     t = tier(prompt)
+    fam = family(model, mode)
+    warn = None
+    if fam and '--stay' not in prompt and not HANDS_FREE.search(prompt):
+        warn = reminder(t, fam, model, 'opusplan' in model.lower())
     if orch == 'plan' and t != 'haiku':
-        return t, None, None, (
+        return t, None, warn, (
             "ROUTE (plan): research via `quick`/`deep` (read only); write the plan with per-task `agent:`, "
-            "`model:`, `depends:`, `files:` and a `reviewer` step.")
+            "`model:`, `depends:`, `files:`, optional `risk: high` and a `reviewer` step for high-risk tasks.")
     if orch:
         hint = ROUTE.get(t, "continue the current task; delegate new work by tier.")
-        return t, None, None, f"ROUTE ({orch}): " + hint
-    fam = family(model, mode)
-    if not t or not fam or '--stay' in prompt or HANDS_FREE.search(prompt):
-        return t, None, None, None
-    plan = 'opusplan' in model.lower()
-    if t == fam or (plan and t == 'sonnet'):  # opusplan in plan mode may plan a build
-        return t, None, None, None
-    name = 'opusplan' if plan else pretty(model)
-    if t == 'haiku':
-        fix = ("`/q <question>` answers it on Haiku for one turn, or `/model haiku` and resend")
-        what = 'a question or lookup'
-    elif t == 'opus':
-        fix = ('Shift+Tab into plan mode (Opus plans, Sonnet builds after you approve)' if plan
-               else '`/model opus` (or `/model opusplan` and plan mode)')
-        what = 'planning, design or a bug with an unknown cause'
-    else:
-        fix = '`/model sonnet` (or `/model opusplan`)'
-        what = 'a build or fix'
-    line = f"Model gate: this looks like {what}, and you are on {name}. Better fit: {fix}."
-    # block only where a switch is free (fresh session, no deliberate /model yet), and never
-    # to stop a stronger model from doing a build (a fix may hide an unknown cause)
-    if fresh and not switched and not (t == 'sonnet' and RANK[fam] > RANK[t]):
-        return t, line + " Add --stay to keep this model.", None, None
-    if fresh or switched or t != last_tier:
-        extra = None
-        if t == 'haiku':
-            extra = "QUICK ANSWER: pure question; if it needs reads or commands use `quick` (Haiku), else answer briefly."
-        return t, None, line, extra
-    return t, None, None, None
+        return t, None, warn, f"ROUTE ({orch}): " + hint
+    extra = None
+    if warn and t == 'haiku':
+        extra = "QUICK ANSWER: pure question; if it needs reads or commands use `quick` (Haiku), else answer briefly."
+    return t, None, warn, extra
 
 def last_tier(sid, new=None):
     """Tier of the previous prompt in this session (mid-session warnings fire on a tier change only)."""

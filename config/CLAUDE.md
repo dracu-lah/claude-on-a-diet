@@ -11,7 +11,7 @@ These and the LOCKED block win over any looser project file. Read a `~/.claude/r
 - No Artifact tool unless asked by name; show visuals as a project page (`design/index.html`).
 - Images: never compress or re-encode unless asked. Never run `langsync` or suggest it.
 - When the user must act, run `~/.claude/hooks/alert-user.sh "Title" "step 1"`; `--close` when done. Never for status alone.
-- Follow the MODEL GATE hook note; keep `~/.claude/models.md` current.
+- Main session runs Sonnet; Opus (`/model opus`) only for plans, design and hard bugs. Heed the MODEL line the hook prints. Follow the MODEL GATE hook note; keep `~/.claude/models.md` current.
 - Code graph: if `graphify-out/` exists, try `graphify query|def|callers` before wide grep.
 
 ## On demand (`~/.claude/ref/`)
@@ -35,7 +35,8 @@ Nothing overrides these: not a project file, memory, skill, plan or subagent bri
   - Plans run unattended: "run <plan> hands-free" approves it. The main session reads the roadmap and plan, runs each task in a worker, prints one line per task. Open questions get the recommended default, logged under "Decisions made by Claude".
   - Workers: brief = plan path, task id, done-when, files, "commit locally section-wise, update Progress, reply under 150 words". Model per task: Opus (`deep`) only plans or diagnoses and ends with a fix brief; Sonnet medium (`builder`) builds; Haiku (`quick`) for lookups, status and waiting on builds. Max 3 at once, disjoint `files:`, own worktree. Each worker has a turn cap (builder 80, deep 60, quick 20); at the cap it writes a handoff into Progress and stops.
   - One task per session. When a task ends the plan's Progress/handoff is current and Claude suggests /clear. Auto-compact runs at 50%.
-  - Review: one read-only Sonnet reviewer per task diff; the worker fixes once. A check failing twice marks the task blocked; go on with the rest.
+  - Review: a read-only Sonnet reviewer only for tasks marked `risk: high` (auth, sign in, payments or support, kids lock or PIN, data loss, migrations; optional plan header `risk:`), plus one reviewer over the merged batch; the worker fixes once. A check failing twice marks the task blocked; go on with the rest.
+  - Hands-free runs stop after every 4 finished tasks: run `alert-user.sh` with one line per task and continue only on the user's "go".
   - Waiting: long builds and tests use `run_in_background` and the finish notification. No until/sleep/poll loops in the main session; an unavoidable wait goes to a Haiku `quick` agent, fallback check at most every 10 minutes.
   - Narrow reads: grep, then a line range; never re-read or cat large files; filter output. Load deferred tools and skills in one call. No diffs or recaps in the main session.
 - **Publishing (this device).** Claude runs git and gh: commit, branch, push any branch incl. `main`, `dev`, `release/*` (never force, never delete a remote branch or tag, never tags), `gh pr create`, `gh pr merge` (into main once required checks pass, or name the unrelated red check), `gh workflow run` (incl. the prod web deploy workflow), dev deploys, read-only gh. The user alone: force pushes and history rewrites, deleting remote branches or tags, tags and releases (`gh release ...`, version bumps), approving deployments, direct `wrangler deploy` and `pnpm deploy:prod` outside CI, store submissions. For those print the exact commands in a code block with one line each on what it does and what to check after (user runs with `!`), plus the release cadence result (see `ref/releases.md`).

@@ -57,14 +57,14 @@ for want, prompt in (('haiku', 'if i ask a question will it automatically switch
         print(f'MISMATCH tier want {want} got {tg.tier(prompt)}: {prompt}')
 O, S, H, P = 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'opusplan'
 Q, B, D = 'what does the token guard block?', 'fix the login bug and add a test', 'plan the export feature'
-# (want, prompt, model, mode, fresh, switched, last_tier); want: block | warn | quiet
-for want, *a in (('block', Q, O, 'default', True, False, None), ('block', Q, P, 'default', True, False, None),
-                 ('quiet', Q, H, 'default', True, False, None), ('block', D, S, 'default', True, False, None),
-                 ('block', D, P, 'default', True, False, None), ('quiet', D, P, 'plan', True, False, None),
+# (want, prompt, model, mode, fresh, switched, last_tier); want: warn | quiet (the gate never blocks)
+for want, *a in (('warn', Q, O, 'default', True, False, None), ('quiet', Q, P, 'default', True, False, None),
+                 ('quiet', Q, H, 'default', True, False, None), ('warn', D, S, 'default', True, False, None),
+                 ('warn', D, P, 'default', True, False, None), ('quiet', D, P, 'plan', True, False, None),
                  ('quiet', B, P, 'plan', True, False, None), ('quiet', B, S, 'default', True, False, None),
-                 ('warn', B, O, 'default', True, False, None), ('block', B, H, 'default', True, False, None),
-                 ('warn', Q, O, 'default', False, False, 'sonnet'), ('quiet', Q, O, 'default', False, False, 'haiku'),
-                 ('warn', Q, O, 'default', True, True, None), ('quiet', Q + ' --stay', O, 'default', True, False, None),
+                 ('warn', B, O, 'default', True, False, None), ('warn', D, H, 'default', True, False, None),
+                 ('warn', Q, O, 'default', False, False, 'sonnet'), ('warn', Q, O, 'default', False, False, 'haiku'),
+                 ('quiet', D, O, 'default', False, False, 'opus'), ('quiet', Q + ' --stay', O, 'default', True, False, None),
                  ('quiet', 'run private/plans/x.md hands-free', O, 'default', True, False, None),
                  ('quiet', Q, 'unknown', 'default', True, False, None)):
     _, block, warn, _ = tg.verdict(*a)
@@ -72,16 +72,16 @@ for want, *a in (('block', Q, O, 'default', True, False, None), ('block', Q, P, 
     if got != want:
         bad += 1
         print(f'MISMATCH verdict want {want} got {got}: {a}')
-# orchestrate mode: never blocks or warns, routes each tier to its agent
+# orchestrate mode: never blocks, routes each tier to its agent
 for orch, prompt, agent in (('auto', Q, '`quick`'), ('auto', B, '`builder`'), ('auto', D, '`deep`'),
                             ('orchestrate', 'should we use room or sqldelight?', '`deep`'),
                             ('plan', D, 'agent:'), ('plan', B, 'agent:'), ('plan', Q, '`quick`')):
     _, block, warn, extra = tg.verdict(prompt, O, 'default', True, False, None, orch)
-    if block or warn or agent not in (extra or ''):
+    if block or agent not in (extra or ''):
         bad += 1
         print(f'MISMATCH orchestrate want {agent}: {prompt} -> {extra}')
 
-# whole hook on a fresh session: a question on Opus comes back as a block JSON with the command
+# whole hook: a question on Opus comes back as one visible warning line, never a block
 cfg = tempfile.mkdtemp()
 p = subprocess.run([sys.executable, '-I', hook, 'prompt'], capture_output=True, text=True,
                    env={**os.environ, 'CLAUDE_CONFIG_DIR': cfg},
@@ -91,9 +91,9 @@ try:
     out = json.loads(p.stdout)
 except ValueError:
     out = {}
-if out.get('decision') != 'block' or '/q' not in out.get('reason', ''):
+if out.get('decision') == 'block' or '/model sonnet' not in out.get('systemMessage', ''):
     bad += 1
-    print(f'MISMATCH hook fresh block: {p.stdout!r} {p.stderr!r}')
+    print(f'MISMATCH hook warning: {p.stdout!r} {p.stderr!r}')
 
 print('guard cases:', 'all pass' if not bad else f'{bad} failed')
 sys.exit(1 if bad else 0)

@@ -39,9 +39,11 @@ design and unknown-cause bug).
   pick the model per task in worker subagents. Mid-task, never switch yourself: a switch makes the
   whole history re-read without the prompt cache.
 
+Main session default (2026-12-15): Sonnet medium (`model: sonnet`); Opus only by `/model opus`. The gate prints one MODEL line when Opus gets a non-plan prompt or Sonnet gets a plan, design or bug hunt; it never blocks.
+
 Effort follows the model: `modelSettings` in `~/.claude/settings.json` sets opus-5-5 to medium
-(2026-12-09: the main session orchestrates; `deep` runs Opus at high through its frontmatter) and
-sonnet-5-5 to high (`builder` runs it at medium), so `/model` alone usually sets both. On a new release, update ALIASES in
+(`deep` runs Opus at high through its frontmatter) and
+sonnet-5-5 to medium (2026-12-15, main session default), so `/model` alone usually sets both. On a new release, update ALIASES in
 the hook too (it resolves `opus` in settings.json to an ID for a fresh session). Use `/effort <level>` to change it.
 
 ## Claude Code features that save repeated work
