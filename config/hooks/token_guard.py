@@ -25,8 +25,7 @@ GRADLE_OK = re.compile(r'\|\s*(tail|grep|head|rg|jq|wc|sed|awk)\b|(^|\s)(-q|--qu
 PUBLISH = re.compile(
     r'(?P<push>\bgit(?:\s+(?:-[Cc]\s+\S+|--[\w-]+(?:=\S+)?))*\s+push\b)'
     r'|(?P<wr>\bwrangler\b(?:\s+(?!deploy\b|publish\b)[^\s;&|]+)*?\s+(?:pages\s+|versions\s+)?(?:deploy|publish)\b)'
-    r'|\bgh\s+release\s+(?:create|upload|edit|delete)\b|\bgh\s+workflow\s+run\b'
-    r'|\bgh\s+pr\s+merge\b'
+    r'|\bgh\s+release\s+(?:create|upload|edit|delete)\b'
     r'|(?P<dep>\b(?:pnpm|npm|yarn|bun)\s+(?:run\s+)?deploy(?::[\w-]+)?(?![\w:-])|\bopennextjs-cloudflare\s+deploy\b[^;&|]*)')
 DEV_TARGET = r'(?:dev|development|staging|preview)'
 DEV_DEPLOY = re.compile(r'deploy:' + DEV_TARGET + r'$|--env[ =]' + DEV_TARGET + r'\b')
@@ -65,8 +64,8 @@ def main():
             break
         if m:
             print(f"Blocked by publish guard (LOCKED rule): '{m.group(0).strip()}' is publishing the user "
-                  "keeps (prod deploy, main/dev push, force, tag, merge, release, workflow run). Push the "
-                  "feature branch instead, and print the exact command for them to run with '!'.",
+                  "keeps (direct prod deploy, force or delete push, tag, release). Print the exact "
+                  "command for them to run with '!'.",
                   file=sys.stderr)
             return 2
         if GRADLE.search(cmd) and not GRADLE_OK.search(cmd):
@@ -161,11 +160,11 @@ def push_ok(cmd, cwd, before=''):
         except Exception:
             return False
     for r in refs:
-        if not r or r == 'HEAD' or r.startswith('+'):
-            return False
+        if not r or r == 'HEAD' or r.startswith('+') or r.startswith(':'):
+            return False  # force or a delete (':branch')
         dst = r.split(':')[-1]
         dst = dst[len('refs/heads/'):] if dst.startswith('refs/heads/') else dst
-        if PROTECTED.match(dst) or TAGLIKE.match(dst):
+        if TAGLIKE.match(dst):  # main/dev pushes are allowed since 2026-11-08 (local rule)
             return False
     return True
 

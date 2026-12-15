@@ -6,7 +6,6 @@
   },
   "permissions": {
     "deny": [
-      "Bash(gh workflow run:*)",
       "Bash(wrangler deploy:*)",
       "Bash(wrangler pages deploy:*)",
       "Bash(npx wrangler deploy:*)",
@@ -17,12 +16,7 @@
       "Bash(gh release delete:*)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
-      "Bash(pnpm deploy:prod:*)",
-      "Bash(gh pr merge:*)",
-      "Bash(git push origin main)",
-      "Bash(git push -u origin main)",
-      "Bash(git push origin dev)",
-      "Bash(git push -u origin dev)"
+      "Bash(pnpm deploy:prod:*)"
     ],
     "defaultMode": "auto"
   },
@@ -59,7 +53,32 @@
       }
     ]
   },
-  "enabledPlugins": {},
+  "enabledPlugins": {
+    "modern-web-guidance@googlechrome": true,
+    "context7@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "security-guidance@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "googlechrome": {
+      "source": {
+        "source": "github",
+        "repo": "GoogleChrome/modern-web-guidance"
+      }
+    },
+    "google-image-gen": {
+      "source": {
+        "source": "github",
+        "repo": "ypfaff/google-image-gen-plugin"
+      }
+    },
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    }
+  },
   "effortLevel": "low",
   "modelSettings": {
     "claude-fable-5": {
@@ -85,6 +104,9 @@
     },
     "claude-haiku-5-5": {
       "effortLevel": "low"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "medium"
     }
   },
   "tui": "fullscreen",
@@ -93,6 +115,7 @@
     "mode": "hold"
   },
   "theme": "dark",
+  "switchModelsOnFlag": false,
   "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true,
   "voiceEnabled": true

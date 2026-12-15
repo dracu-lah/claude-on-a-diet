@@ -7,12 +7,16 @@
     {
       "name": "googlechrome",
       "repo": "GoogleChrome/modern-web-guidance"
+    },
+    {
+      "name": "google-image-gen",
+      "repo": "ypfaff/google-image-gen-plugin"
     }
   ],
   "plugins": [
-    "modern-web-guidance@googlechrome"
-  ],
-  "retired": [
-    "frontend-design@claude-plugins-official"
+    "modern-web-guidance@googlechrome",
+    "context7@claude-plugins-official",
+    "typescript-lsp@claude-plugins-official",
+    "security-guidance@claude-plugins-official"
   ]
 }

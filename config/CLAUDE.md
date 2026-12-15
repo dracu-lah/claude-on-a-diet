@@ -138,9 +138,13 @@ The machine is shared with the user's own work; do not over-use it.
   - **Narrow reads.** Grep first, then a line range. Never re-read a file in context, never cat large
     files, filter command output. Load deferred tools and skills in one call.
   - **Short output.** No diffs or recaps in the main session; long plans go into the plan file.
-- **Publishing (rev 2026-11-07).** Claude may push feature branches (never `main`, `master`, `dev`,
-  `develop`, `release/*`; never force, never tags), open PRs with `gh pr create`, and run dev deploys
-  (`pnpm deploy:dev` or the project's dev target). The user alone merges PRs, deploys prod, creates
-  releases or tags, triggers CI workflows by hand, approves deployments and submits to stores: for
-  those, print the exact commands in a code block, one line each on what it does and what to check
-  after (the user runs them with the `!` prefix), with the release cadence guard result.
+- **Publishing (rev 2026-11-08, this device only).** Claude runs git and gh on its own: commit,
+  branch, push any branch including `main`, `dev` and `release/*` (never force, never delete a
+  branch or tag on the remote, never tags), `gh pr create`, `gh pr merge` (into main, once the PR's
+  required checks pass, or say which red check is unrelated), `gh workflow run` (including a
+  project's production web deploy workflow), dev deploys and read-only gh. The user alone: force
+  pushes and history rewrites, deleting remote branches or tags, creating tags or releases (`gh
+  release ...`, version bumps), approving deployments, direct `wrangler deploy` and `pnpm
+  deploy:prod` outside CI, and store submissions: for those, print the exact commands in a code
+  block, one line each on what it does and what to check after (the user runs them with the `!`
+  prefix), with the release cadence guard result.
