@@ -162,5 +162,11 @@
     "vercel-react-best-practices": "off",
     "workers-profiling": "off",
     "wrangler": "off"
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "ccstatusline",
+    "padding": 0,
+    "refreshInterval": 10
   }
 }

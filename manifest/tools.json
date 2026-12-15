@@ -5,8 +5,26 @@
       "manager": "pipx",
       "package": "graphifyy",
       "version": "0.9.130",
-      "post": ["graphify install"],
+      "post": [
+        "graphify install"
+      ],
       "note": "Code graph only: `graphify update <path>` is tree-sitter, no LLM, nothing leaves the machine. Never run `graphify extract` or `/graphify` on docs (LLM pass). `graphify install` adds the skill and a CLAUDE.md block (stripped again by the installer); it adds no hooks. Project hooks come only from `graphify claude install --project`, which is not used. Needs Python 3.11.5 to 3.14. Build per project: graphify update . (output graphify-out/, gitignore it)."
+    },
+    {
+      "name": "ccusage",
+      "manager": "npm",
+      "package": "ccusage",
+      "version": "20.1.2",
+      "bin": "ccusage",
+      "note": "Token and cost report from local Claude Code logs (github.com/ryoppippi/ccusage, repo now under the ccusage org). Reads only local files. Try: ccusage daily --since 20261201. 20.1.2 is 2026-11-25; 20.1.3 (2026-12-09) was under 2 weeks old."
+    },
+    {
+      "name": "ccstatusline",
+      "manager": "npm",
+      "package": "ccstatusline",
+      "version": "2.2.34",
+      "bin": "ccstatusline",
+      "note": "Claude Code status line (github.com/sirmalloc/ccstatusline). Layout is config/ccstatusline.json, placed at ~/.config/ccstatusline/settings.json by --settings; settings.json statusLine runs `ccstatusline`."
     }
   ]
 }

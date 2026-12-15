@@ -228,7 +228,8 @@ function bundleSkills() {
 function installTools() {
   for (const t of readJson(path.join(REPO, 'manifest', 'tools.json')).tools || []) {
     if (!has(t.manager)) { log(`! ${t.manager} not found: ${t.name} skipped`); continue; }
-    if (run(t.manager, ['install', '--force', `${t.package}==${t.version}`])) { log(`! ${t.name} install failed`); continue; }
+    const argv = t.manager === 'npm' ? ['install', '-g', '--prefix', path.join(HOME, '.local'), `${t.package}@${t.version}`] : ['install', '--force', `${t.package}==${t.version}`]; // npm: user prefix, no sudo
+    if (run(t.manager, argv)) { log(`! ${t.name} install failed`); continue; }
     for (const cmd of t.post || []) run(cmd.split(' ')[0], cmd.split(' ').slice(1));
   }
   const f = path.join(CLAUDE, 'CLAUDE.md');
@@ -311,7 +312,11 @@ function install() {
     if (exists(path.join(CFG, 'bin'))) for (const f of fs.readdirSync(path.join(CFG, 'bin'))) place(path.join(CFG, 'bin', f), path.join('bin', f)); // qbuild
     for (const f of fs.readdirSync(path.join(CFG, 'hooks'))) place(path.join(CFG, 'hooks', f), path.join('hooks', f));
   }
-  if (flag('settings')) installSettings(flag('hooks'));
+  if (flag('settings')) {
+    installSettings(flag('hooks'));
+    // ccstatusline layout (model, context %, tokens, cost, git branch); it reads its own file, not settings.json
+    if (!DRY) { const d = path.join(process.env.XDG_CONFIG_HOME || path.join(HOME, '.config'), 'ccstatusline'); fs.mkdirSync(d, { recursive: true }); fs.copyFileSync(path.join(CFG, 'ccstatusline.json'), path.join(d, 'settings.json')); log('+ ccstatusline/settings.json'); }
+  }
   if (flag('own-skills')) {
     for (const d of fs.readdirSync(path.join(CFG, 'skills'))) {
       // a bundle host keeps the member skills folded into it (references/) when its own files are replaced
