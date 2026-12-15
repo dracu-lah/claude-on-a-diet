@@ -17,6 +17,7 @@
     "modern-web-guidance@googlechrome",
     "context7@claude-plugins-official",
     "typescript-lsp@claude-plugins-official",
-    "security-guidance@claude-plugins-official"
+    "security-guidance@claude-plugins-official",
+    "kotlin-lsp@claude-plugins-official"
   ]
 }

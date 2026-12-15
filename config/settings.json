@@ -2,7 +2,8 @@
   "syncClaudeAiSkills": false,
   "syncClaudeAiPlugins": false,
   "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50"
   },
   "permissions": {
     "deny": [
@@ -118,5 +119,35 @@
   "switchModelsOnFlag": false,
   "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true,
-  "voiceEnabled": true
+  "voiceEnabled": true,
+  "skillOverrides": {
+    "cloudflare": "off",
+    "nextjs-on-cloudflare": "off",
+    "remocn": "off",
+    "remocn-add": "off",
+    "remocn-changelog": "off",
+    "remocn-setup": "off",
+    "remocn-video": "off",
+    "remotion-best-practices": "off",
+    "remotion-captions": "off",
+    "remotion-create": "off",
+    "remotion-docs": "off",
+    "remotion-elements": "off",
+    "remotion-interactivity": "off",
+    "remotion-license": "off",
+    "remotion-maps": "off",
+    "remotion-markup": "off",
+    "remotion-multimedia": "off",
+    "remotion-render": "off",
+    "remotion-saas": "off",
+    "remotion-studio": "off",
+    "remotion-upgrade": "off",
+    "schema": "off",
+    "seo-audit": "off",
+    "shadcn": "off",
+    "site-audit": "off",
+    "vercel-react-best-practices": "off",
+    "workers-profiling": "off",
+    "wrangler": "off"
+  }
 }

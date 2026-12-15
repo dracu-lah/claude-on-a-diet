@@ -223,6 +223,36 @@
       "source": "oxc-project/oxc",
       "pin": "6586d515426ab1f591e69ad9269c46a1a0bbabd1",
       "default": false
+    },
+    {
+      "name": "adaptive",
+      "source": "android/skills",
+      "default": true,
+      "pin": "be1f7881aa19e20341208930ef7527eaca102d83"
+    },
+    {
+      "name": "edge-to-edge",
+      "source": "android/skills",
+      "default": true,
+      "pin": "be1f7881aa19e20341208930ef7527eaca102d83"
+    },
+    {
+      "name": "media3-cast-integration",
+      "source": "android/skills",
+      "default": true,
+      "pin": "be1f7881aa19e20341208930ef7527eaca102d83"
+    },
+    {
+      "name": "testing-setup",
+      "source": "android/skills",
+      "default": true,
+      "pin": "be1f7881aa19e20341208930ef7527eaca102d83"
+    },
+    {
+      "name": "anr-audit-and-fix",
+      "source": "android/skills",
+      "default": true,
+      "pin": "be1f7881aa19e20341208930ef7527eaca102d83"
     }
   ],
   "retired": [
@@ -237,7 +267,8 @@
     "pin": "Upstream commit whose files were read before install. skills adds owner/repo#<sha>. `node scripts/setup.mjs pins` shows newer upstream commits; read the diff, then bump the sha. Unpinned entries follow upstream HEAD on `update`.",
     "retired": "Skills replaced by newer ones: moved to ~/.claude/skills/.disabled on install, never deleted.",
     "impeccable": "Its launcher script downloads an engine binary from GitHub releases at first run, checked against skill/scripts/engine-checksums.txt in the pinned commit.",
-    "grilling": "grill-me only calls grilling; codebase-design and domain-modeling are used by improve-codebase-architecture."
+    "grilling": "grill-me only calls grilling; codebase-design and domain-modeling are used by improve-codebase-architecture.",
+    "android/skills": "Google's official Android skills (Apache-2.0), markdown only, read before pinning. Chosen: adaptive (phone, tablet, desktop layouts), edge-to-edge, media3-cast-integration, testing-setup, anr-audit-and-fix. Skipped: android-cli (curl installer), r8-analyzer (runs scripts that need pip)."
   },
   "bundles": [
     {

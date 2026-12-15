@@ -13,7 +13,7 @@ date the line.
 | Small fix with a known cause, strings and en.json, docs, tests for existing code | `sonnet` (claude-sonnet-5-5) | low or medium |
 | Feature or refactor from a written plan, UI from the design system, build and test loops | `sonnet` | medium |
 | Large multi-file build from a plan, understood but fiddly | `sonnet` | high |
-| Plan a feature (each platform, edge cases), architecture, design or UX direction, bug with an unknown cause, crash, TV performance, security, hooks and config design, release risk | `opus` (claude-opus-5-5) | high |
+| Plan a feature (each platform, edge cases), architecture, design or UX direction, bug with an unknown cause, crash, TV performance, security, hooks and config design, release risk (2026-12-15: Opus ends with a fix brief, a Sonnet builder builds) | `opus` (claude-opus-5-5) | high |
 | Opus at high failed once, or a concurrency or data-loss bug | `opus` | xhigh |
 | Plan and then build in one session | `opusplan` (Opus in plan mode, Sonnet after you approve) | as set |
 | Opus in plan mode, else Sonnet (the name `/model opusplan` shows, added 2026-11-04) | same as the `opusplan` row: Opus plans, Sonnet builds | as set (high in plan mode, medium after) |
@@ -34,9 +34,7 @@ design and unknown-cause bug).
   which agent takes the prompt. Plan mode: research via `quick` or `deep`, ask, then write the plan
   with `agent:`, `model:`, `depends:`, `files:` per task. Auto mode: question to `quick`, build or fix
   to `builder` (worktree) then `reviewer`, plan, design or unknown cause to `deep`.
-- **Tier agents** (`~/.claude/agents`, frontmatter beats `CLAUDE_CODE_SUBAGENT_MODEL`): `quick` Haiku
-  low (read only), `builder` Sonnet medium, `deep` Opus high, `reviewer` Sonnet medium (read only).
-  A plan task's `agent:` header names one; without it, pick by the routing table above.
+- **Tier agents** (2026-12-15, usage cut; `~/.claude/agents`, frontmatter beats `CLAUDE_CODE_SUBAGENT_MODEL`, each has `maxTurns`): `deep` Opus high, 60 turns, only plans or diagnoses and ends with a fix brief; `builder` Sonnet medium, 80 turns, builds; `quick` Haiku low, 20 turns, lookups, status and waiting on builds; `reviewer` Sonnet medium, 30 turns, read only. At the cap a worker writes a handoff into the plan's Progress and stops. Measured before this change: Opus subagents were 46% of tokens (avg 192 turns). A plan task's `agent:` header names one; without it, pick by the routing table above.
 - `opusplan` fits builds always and plans in plan mode. Hands-free plan runs are never checked; they
   pick the model per task in worker subagents. Mid-task, never switch yourself: a switch makes the
   whole history re-read without the prompt cache.
