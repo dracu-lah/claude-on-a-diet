@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Cross-platform Claude Code config installer. Node built-ins only (Windows, macOS, Linux; any shell).
 //   node scripts/setup.mjs status
-//   node scripts/setup.mjs install [--rules] [--hooks] [--settings] [--own-skills] [--skills=default|all|none|a,b] [--plugins]
+//   node scripts/setup.mjs install [--rules] [--hooks] [--settings] [--own-skills] [--skills=default|all|none|a,b] [--plugins] [--tidy] [--tools]
 //                                  [--all] [--link] [--settings-skip=voice,theme] [--dry-run]
 //   node scripts/setup.mjs update           # pull latest unpinned third-party skills + plugins
 //   node scripts/setup.mjs pins             # pinned skills vs upstream HEAD (what is waiting for review)
@@ -185,12 +185,56 @@ function retireSkills() {
   const dir = path.join(CLAUDE, 'skills');
   for (const n of names) {
     const src = path.join(dir, n), dst = path.join(dir, '.disabled', n);
+    if (exists(path.join(CFG, 'skills', n))) continue; // an own skill took the name (e.g. the grill-me alias)
     if (!fs.lstatSync(src, { throwIfNoEntry: false })) continue; // not installed here (a symlink counts)
     if (exists(dst)) { log(`~ ${n}: already in skills/.disabled, left as is`); continue; }
     backup(path.join('skills', n));
     backup(path.join('skills', '.disabled', n));
     log(`- skills/${n} -> skills/.disabled/${n}`);
     if (!DRY) { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.renameSync(src, dst); }
+  }
+}
+// manifest "bundles": small skills folded into one host skill (their bodies move to <host>/references/<name>/), so the
+// listing shows one entry and the host reads the member it needs. Idempotent; undo is the backup.
+const BUNDLE_MARK = ['<!-- diet:bundle -->', '<!-- /diet:bundle -->'];
+function bundleSkills() {
+  const dir = path.join(CLAUDE, 'skills');
+  for (const b of readJson(path.join(REPO, 'manifest', 'skills.json')).bundles || []) {
+    const host = path.join(dir, b.host);
+    if (!exists(path.join(host, 'SKILL.md'))) { log(`~ bundle ${b.host}: host skill not installed, skipped`); continue; }
+    backup(path.join('skills', b.host));
+    const have = [];
+    for (const m of b.members) {
+      const src = path.join(dir, m), dst = path.join(host, 'references', m);
+      if (exists(src)) {
+        backup(path.join('skills', m));
+        log(`- skills/${m} -> skills/${b.host}/references/${m}`);
+        if (!DRY) { fs.rmSync(dst, { recursive: true, force: true }); fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.renameSync(src, dst); }
+      }
+      if (exists(dst)) have.push(m);
+    }
+    if (!have.length || DRY) continue;
+    const readDesc = (m) => (fs.readFileSync(path.join(host, 'references', m, 'SKILL.md'), 'utf8').match(/^description:\s*(.+)$/m)?.[1] || '').replace(/^["']|["']$/g, '').slice(0, 140);
+    const block = `${BUNDLE_MARK[0]}\n## References\n\nRead only the one that fits the task (\`references/<name>/SKILL.md\`):\n\n${have.map((m) => `- \`${m}\`: ${readDesc(m)}`).join('\n')}\n${BUNDLE_MARK[1]}`;
+    const f = path.join(host, 'SKILL.md');
+    let s = fs.readFileSync(f, 'utf8');
+    const re = new RegExp(`${BUNDLE_MARK[0]}[\\s\\S]*?${BUNDLE_MARK[1]}`);
+    s = re.test(s) ? s.replace(re, () => block) : s.replace(/\s*$/, '\n\n') + block + '\n';
+    fs.writeFileSync(f, s);
+  }
+}
+// manifest/tools.json: pinned CLI tools (pipx) with a post step. graphify writes its own block into CLAUDE.md; that is
+// stripped again because the rules carry the one line that matters.
+function installTools() {
+  for (const t of readJson(path.join(REPO, 'manifest', 'tools.json')).tools || []) {
+    if (!has(t.manager)) { log(`! ${t.manager} not found: ${t.name} skipped`); continue; }
+    if (run(t.manager, ['install', '--force', `${t.package}==${t.version}`])) { log(`! ${t.name} install failed`); continue; }
+    for (const cmd of t.post || []) run(cmd.split(' ')[0], cmd.split(' ').slice(1));
+  }
+  const f = path.join(CLAUDE, 'CLAUDE.md');
+  if (!DRY && exists(f)) {
+    const s = fs.readFileSync(f, 'utf8'), n = s.replace(/\n# graphify\n- \*\*graphify\*\*[^\n]*\n[^\n]*\/graphify[^\n]*\n?/, '\n');
+    if (n !== s) { fs.writeFileSync(f, n.replace(/\n{3,}/g, '\n\n').replace(/\s*$/, '\n')); log('- graphify block removed from CLAUDE.md (rules cover it)'); }
   }
 }
 // manifest/plugins.json "retired": plugins replaced by newer ones
@@ -257,7 +301,10 @@ function installMcp() {
 function install() {
   log(`Claude config dir: ${CLAUDE}${DRY ? '  (dry run)' : ''}`);
   if (!DRY && exists(path.join(REPO, '.git'))) spawnSync('git', ['-C', REPO, 'config', 'core.hooksPath', '.githooks'], { stdio: 'pipe', shell: WIN }); // privacy pre-commit check
-  if (flag('rules')) place(path.join(CFG, 'CLAUDE.md'), 'CLAUDE.md');
+  if (flag('rules')) {
+    place(path.join(CFG, 'CLAUDE.md'), 'CLAUDE.md');
+    place(path.join(CFG, 'ref'), 'ref'); // on-demand rule files, read when CLAUDE.md points at them
+  }
   if (flag('hooks')) {
     place(path.join(CFG, 'models.md'), 'models.md');
     for (const f of fs.readdirSync(path.join(CFG, 'hooks'))) place(path.join(CFG, 'hooks', f), path.join('hooks', f));
@@ -269,7 +316,8 @@ function install() {
     for (const f of fs.readdirSync(path.join(CFG, 'agents'))) place(path.join(CFG, 'agents', f), path.join('agents', f));
   }
   installSkills(selectedSkills());
-  if (selectedSkills().length) retireSkills();
+  if (selectedSkills().length || flag('tidy')) { retireSkills(); bundleSkills(); }
+  if (flag('tools')) installTools();
   if (flag('plugins')) { installPlugins(); retirePlugins(); }
   if (flag('mcp')) installMcp(); // after plugins, so plugin MCPs are found
   if (MISSING.size) log(`\n! No value for: ${[...MISSING].join(', ')}. Run: node scripts/setup.mjs set ${[...MISSING].map((k) => `${k}=...`).join(' ')}  then install again`);
@@ -332,6 +380,7 @@ function capture() {
   const cp = (from, to) => { if (!exists(from)) return; if (exists(to) && fs.realpathSync(from) === fs.realpathSync(to)) return; fs.mkdirSync(path.dirname(to), { recursive: true }); fs.rmSync(to, { recursive: true, force: true }); fs.cpSync(from, to, { recursive: true, dereference: true }); unfillTree(to); log(`< ${fwd(path.relative(REPO, to))}`); };
   cp(path.join(CLAUDE, 'CLAUDE.md'), path.join(CFG, 'CLAUDE.md'));
   cp(path.join(CLAUDE, 'models.md'), path.join(CFG, 'models.md'));
+  cp(path.join(CLAUDE, 'ref'), path.join(CFG, 'ref'));
   for (const f of ['token_guard.py', 'token_guard_cases.txt']) cp(path.join(CLAUDE, 'hooks', f), path.join(CFG, 'hooks', f));
   const own = new Set([...fs.readdirSync(path.join(CFG, 'skills')), ...opt('add-skill', '').split(',').filter(Boolean)]);
   for (const d of own) cp(path.join(CLAUDE, 'skills', d), path.join(CFG, 'skills', d));
@@ -350,9 +399,9 @@ function capture() {
   const mf = path.join(REPO, 'manifest', 'skills.json');
   const prev = Object.fromEntries((readJson(mf).skills || []).map((x) => [x.name, x]));
   const skills = Object.entries(lock).filter(([, v]) => v && typeof v === 'object' && v.source)
-    .map(([name, v]) => ({ name, source: v.source, default: prev[name]?.default ?? exists(path.join(CLAUDE, 'skills', name)) }))
+    .map(([name, v]) => ({ name, source: v.source, default: prev[name]?.default ?? exists(path.join(CLAUDE, 'skills', name)), ...(prev[name]?.pin ? { pin: prev[name].pin } : {}) }))
     .sort((a, b) => (b.default - a.default) || a.source.localeCompare(b.source));
-  if (skills.length) writeJson(mf, { skills });
+  if (skills.length) writeJson(mf, { ...readJson(mf), skills }); // keeps retired, bundles, notes
   const inst = readJson(path.join(CLAUDE, 'plugins', 'installed_plugins.json')).plugins || {};
   const mk = readJson(path.join(CLAUDE, 'plugins', 'known_marketplaces.json'));
   writeJson(path.join(REPO, 'manifest', 'plugins.json'), {

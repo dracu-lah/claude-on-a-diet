@@ -135,12 +135,6 @@
       "default": true
     },
     {
-      "name": "grill-me",
-      "source": "mattpocock/skills",
-      "pin": "c31e1691f9d22911b0819d8bf8e4624fdf190a9f",
-      "default": true
-    },
-    {
       "name": "grilling",
       "source": "mattpocock/skills",
       "pin": "c31e1691f9d22911b0819d8bf8e4624fdf190a9f",
@@ -232,13 +226,46 @@
     }
   ],
   "retired": [
-    "web-design-guidelines",
-    "frontend-design"
+    "frontend-design",
+    "grill-me",
+    "resume-ats-optimizer",
+    "resume-bullet-writer",
+    "tech-resume-optimizer",
+    "web-design-guidelines"
   ],
   "notes": {
     "pin": "Upstream commit whose files were read before install. skills adds owner/repo#<sha>. `node scripts/setup.mjs pins` shows newer upstream commits; read the diff, then bump the sha. Unpinned entries follow upstream HEAD on `update`.",
     "retired": "Skills replaced by newer ones: moved to ~/.claude/skills/.disabled on install, never deleted.",
     "impeccable": "Its launcher script downloads an engine binary from GitHub releases at first run, checked against skill/scripts/engine-checksums.txt in the pinned commit.",
     "grilling": "grill-me only calls grilling; codebase-design and domain-modeling are used by improve-codebase-architecture."
-  }
+  },
+  "bundles": [
+    {
+      "host": "architecture",
+      "members": [
+        "thermo-nuclear-code-quality-review",
+        "improve-codebase-architecture",
+        "codebase-design",
+        "domain-modeling"
+      ]
+    },
+    {
+      "host": "better-interface",
+      "members": [
+        "better-ui",
+        "better-typography",
+        "better-colors",
+        "better-accessibility",
+        "better-layout",
+        "better-writing"
+      ]
+    },
+    {
+      "host": "emil-design-eng",
+      "members": [
+        "review-animations",
+        "improve-animations"
+      ]
+    }
+  ]
 }

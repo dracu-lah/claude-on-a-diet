@@ -1,0 +1,12 @@
+{
+  "tools": [
+    {
+      "name": "graphify",
+      "manager": "pipx",
+      "package": "graphifyy",
+      "version": "0.9.130",
+      "post": ["graphify install"],
+      "note": "Code graph only: `graphify update <path>` is tree-sitter, no LLM, nothing leaves the machine. Never run `graphify extract` or `/graphify` on docs (LLM pass). `graphify install` adds the skill and a CLAUDE.md block (stripped again by the installer); it adds no hooks. Project hooks come only from `graphify claude install --project`, which is not used. Needs Python 3.11.5 to 3.14. Build per project: graphify update . (output graphify-out/, gitignore it)."
+    }
+  ]
+}
