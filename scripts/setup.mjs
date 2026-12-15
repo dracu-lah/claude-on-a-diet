@@ -311,7 +311,14 @@ function install() {
   }
   if (flag('settings')) installSettings(flag('hooks'));
   if (flag('own-skills')) {
-    for (const d of fs.readdirSync(path.join(CFG, 'skills'))) place(path.join(CFG, 'skills', d), path.join('skills', d));
+    for (const d of fs.readdirSync(path.join(CFG, 'skills'))) {
+      // a bundle host keeps the member skills folded into it (references/) when its own files are replaced
+      const refs = path.join(CLAUDE, 'skills', d, 'references'), keep = path.join(os.tmpdir(), `diet-refs-${process.pid}-${d}`);
+      const kept = !DRY && exists(refs) && !exists(path.join(CFG, 'skills', d, 'references'));
+      if (kept) fs.cpSync(refs, keep, { recursive: true });
+      place(path.join(CFG, 'skills', d), path.join('skills', d));
+      if (kept) { fs.cpSync(keep, refs, { recursive: true }); fs.rmSync(keep, { recursive: true, force: true }); }
+    }
     // own subagents (quick: Haiku answers for the model gate), one file each
     for (const f of fs.readdirSync(path.join(CFG, 'agents'))) place(path.join(CFG, 'agents', f), path.join('agents', f));
   }
