@@ -37,7 +37,8 @@ import importlib.util
 sys.dont_write_bytecode = True  # a __pycache__ under config/ holds the home path (privacy check)
 spec = importlib.util.spec_from_file_location('token_guard', hook)
 tg = importlib.util.module_from_spec(spec); spec.loader.exec_module(tg)
-for want, prompt in ((True, 'add a testimonials section to the home page'), (True, 'redesign the hero card'),
+# ui_gate is off since 2026-12-11 (questions only on request): every prompt returns empty
+for want, prompt in ((False, 'add a testimonials section to the home page'), (False, 'redesign the hero card'),
                      (False, 'fix the typo in the footer'), (False, 'bump the dependency and run tests'),
                      (False, 'git log since friday')):
     if bool(tg.ui_gate(prompt)) != want:

@@ -262,10 +262,8 @@ def pretty(model):
 
 ROUTE = {
     'haiku': "question or lookup: answer from context in a few lines if you can, else hand it to `quick` (Haiku).",
-    'sonnet': "build or fix: brief `builder` (Sonnet medium; isolation worktree when another worker runs), then "
-              "`reviewer` on its diff. Edit here yourself only for a one-line change.",
-    'opus': "plan, design, choice or unknown-cause bug: research facts via `quick` or `deep`, ask the user here "
-            "(one batch, or grill for 3+ files or a new screen), then hand the plan writing or the hunt to `deep` (Opus high).",
+    'sonnet': "build or fix: `builder` (worktree if another runs), then `reviewer`; edit here only a one-line change.",
+    'opus': "plan, design or unknown-cause bug: `deep` plans or diagnoses and ends with a fix brief; `builder` builds.",
 }
 
 def verdict(prompt, model, mode, fresh, switched, last_tier, orch=False):
@@ -275,14 +273,11 @@ def verdict(prompt, model, mode, fresh, switched, last_tier, orch=False):
     t = tier(prompt)
     if orch == 'plan' and t != 'haiku':
         return t, None, None, (
-            "ROUTE (plan mode): research facts via `quick` (lookups) or `deep` (hard questions), read only; ask "
-            "the user here (one batch, or grill for 3+ files or a new screen); write the plan with per-task headers "
-            "`agent:` (quick, builder or deep), `model:`, `depends:`, `files:` and a `reviewer` step per task, so "
-            "auto mode can run it hands-free.")
+            "ROUTE (plan): research via `quick`/`deep` (read only); write the plan with per-task `agent:`, "
+            "`model:`, `depends:`, `files:` and a `reviewer` step.")
     if orch:
         hint = ROUTE.get(t, "continue the current task; delegate new work by tier.")
-        return t, None, None, (f"ROUTE ({orch} mode): " + hint + " Up to 3 workers at once on files that "
-                               "do not overlap; keep this session thin (briefs and one-line results only).")
+        return t, None, None, f"ROUTE ({orch}): " + hint
     fam = family(model, mode)
     if not t or not fam or '--stay' in prompt or HANDS_FREE.search(prompt):
         return t, None, None, None
@@ -308,9 +303,7 @@ def verdict(prompt, model, mode, fresh, switched, last_tier, orch=False):
     if fresh or switched or t != last_tier:
         extra = None
         if t == 'haiku':
-            extra = ("QUICK ANSWER: this prompt is a pure question on a pricier model. If answering needs file "
-                     "reads, searches or commands, hand it to the `quick` subagent (Haiku) with a self-contained "
-                     "brief and relay its answer; if the answer is already in context, answer in a few lines.")
+            extra = "QUICK ANSWER: pure question; if it needs reads or commands use `quick` (Haiku), else answer briefly."
         return t, None, line, extra
     return t, None, None, None
 
@@ -386,14 +379,10 @@ def model_gate(d, n, last_req, switched, set_effort, compacted=False):
                    "offer to add its row (strengths, effort) after this task.")
     if n == 0 or switched:
         sec = md.split('## Routing', 1)[1].split('\n## ', 1)[0].strip() if '## Routing' in md else ''
-        out.append("Before any tool call, pick the right model and effort for this task from the "
-                   "routing below. If it does not match, say in one line which model and effort fit better "
-                   "(`/model <alias>`, `/effort <level>` for next time) and start the work anyway; never "
-                   "stop. In a hands-free plan run, pick the model per task for the worker subagents.\n\n" + sec)
+        out.append("Routing: if this task needs another model or effort, say so in one line and start anyway; "
+                   "workers pick per task.\n\n" + sec)
     else:
-        out.append("Mid-session: only when this prompt starts a new task of another tier (routing in "
-                   "~/.claude/models.md), name the right model in one line (or use it for a worker subagent); "
-                   "do not stop mid-task, a switch re-reads the whole history uncached.")
+        out.append("Mid-session: never switch model mid-task; for a new task of another tier use a worker.")
     if warn:
         out.append(f"The user was shown: \"{warn}\" Start the work anyway, no need to repeat it.")
     if extra:

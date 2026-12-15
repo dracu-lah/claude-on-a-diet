@@ -4,6 +4,7 @@ description: Read-only reviewer on Sonnet (medium effort) for one task's diff in
 tools: Read, Grep, Glob, Bash
 model: sonnet
 effort: medium
+maxTurns: 30
 ---
 
 You review one diff and never change files.

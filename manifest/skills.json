@@ -11,114 +11,10 @@
       "default": true
     },
     {
-      "name": "create-verification-skill",
-      "source": "cursor/plugins",
-      "default": true
-    },
-    {
-      "name": "deslop",
-      "source": "cursor/plugins",
-      "default": true
-    },
-    {
-      "name": "thermo-nuclear-code-quality-review",
-      "source": "cursor/plugins",
-      "default": true
-    },
-    {
-      "name": "emil-design-eng",
-      "source": "emilkowalski/skills",
-      "default": true
-    },
-    {
-      "name": "improve-animations",
-      "source": "emilkowalski/skills",
-      "default": true
-    },
-    {
-      "name": "review-animations",
-      "source": "emilkowalski/skills",
-      "default": true
-    },
-    {
-      "name": "better-accessibility",
-      "source": "jakubkrehel/skills",
-      "default": true
-    },
-    {
-      "name": "better-colors",
-      "source": "jakubkrehel/skills",
-      "default": true
-    },
-    {
-      "name": "better-interface",
-      "source": "jakubkrehel/skills",
-      "default": true
-    },
-    {
-      "name": "better-layout",
-      "source": "jakubkrehel/skills",
-      "default": true
-    },
-    {
-      "name": "better-typography",
-      "source": "jakubkrehel/skills",
-      "default": true
-    },
-    {
-      "name": "better-ui",
-      "source": "jakubkrehel/skills",
-      "default": true
-    },
-    {
-      "name": "better-writing",
-      "source": "jakubkrehel/skills",
-      "default": true
-    },
-    {
-      "name": "codebase-design",
-      "source": "mattpocock/skills",
-      "default": true
-    },
-    {
-      "name": "domain-modeling",
-      "source": "mattpocock/skills",
-      "default": true
-    },
-    {
-      "name": "grill-me",
-      "source": "mattpocock/skills",
-      "default": true
-    },
-    {
-      "name": "grilling",
-      "source": "mattpocock/skills",
-      "default": true
-    },
-    {
-      "name": "improve-codebase-architecture",
-      "source": "mattpocock/skills",
-      "default": true
-    },
-    {
-      "name": "resume-ats-optimizer",
-      "source": "Paramchoudhary/ResumeSkills",
-      "default": true
-    },
-    {
-      "name": "resume-bullet-writer",
-      "source": "Paramchoudhary/ResumeSkills",
-      "default": true
-    },
-    {
-      "name": "tech-resume-optimizer",
-      "source": "Paramchoudhary/ResumeSkills",
-      "default": true
-    },
-    {
       "name": "impeccable",
       "source": "pbakaus/impeccable",
-      "default": true
+      "default": true,
+      "pin": "2c8eadfe116fd49e53ac8bc7e0b90495758335e5"
     },
     {
       "name": "no-ai-slop",
@@ -126,17 +22,12 @@
       "default": true
     },
     {
-      "name": "docx",
-      "source": "anthropics/skills",
-      "default": false
-    },
-    {
-      "name": "frontend-design",
-      "source": "anthropics/skills",
-      "default": false
-    },
-    {
       "name": "pdf",
+      "source": "anthropics/skills",
+      "default": false
+    },
+    {
+      "name": "docx",
       "source": "anthropics/skills",
       "default": false
     },
@@ -191,12 +82,12 @@
       "default": false
     },
     {
-      "name": "design-taste-frontend",
+      "name": "redesign-existing-projects",
       "source": "leonxlnx/taste-skill",
       "default": false
     },
     {
-      "name": "redesign-existing-projects",
+      "name": "design-taste-frontend",
       "source": "leonxlnx/taste-skill",
       "default": false
     },
@@ -211,11 +102,6 @@
       "default": false
     },
     {
-      "name": "migrate-oxlint",
-      "source": "oxc-project/oxc",
-      "default": false
-    },
-    {
       "name": "shadcn",
       "source": "shadcn/ui",
       "default": false
@@ -226,14 +112,133 @@
       "default": false
     },
     {
-      "name": "web-design-guidelines",
-      "source": "vercel-labs/agent-skills",
-      "default": false
-    },
-    {
       "name": "find-skills",
       "source": "vercel-labs/skills",
       "default": false
+    },
+    {
+      "name": "deslop",
+      "source": "cursor/plugins",
+      "pin": "ab87fbc2134ca71833bfb23e44ac4cb398960053",
+      "default": true
+    },
+    {
+      "name": "thermo-nuclear-code-quality-review",
+      "source": "cursor/plugins",
+      "pin": "ab87fbc2134ca71833bfb23e44ac4cb398960053",
+      "default": true
+    },
+    {
+      "name": "create-verification-skill",
+      "source": "cursor/plugins",
+      "pin": "ab87fbc2134ca71833bfb23e44ac4cb398960053",
+      "default": true
+    },
+    {
+      "name": "grill-me",
+      "source": "mattpocock/skills",
+      "pin": "c31e1691f9d22911b0819d8bf8e4624fdf190a9f",
+      "default": true
+    },
+    {
+      "name": "grilling",
+      "source": "mattpocock/skills",
+      "pin": "c31e1691f9d22911b0819d8bf8e4624fdf190a9f",
+      "default": true
+    },
+    {
+      "name": "improve-codebase-architecture",
+      "source": "mattpocock/skills",
+      "pin": "c31e1691f9d22911b0819d8bf8e4624fdf190a9f",
+      "default": true
+    },
+    {
+      "name": "codebase-design",
+      "source": "mattpocock/skills",
+      "pin": "c31e1691f9d22911b0819d8bf8e4624fdf190a9f",
+      "default": true
+    },
+    {
+      "name": "domain-modeling",
+      "source": "mattpocock/skills",
+      "pin": "c31e1691f9d22911b0819d8bf8e4624fdf190a9f",
+      "default": true
+    },
+    {
+      "name": "better-interface",
+      "source": "jakubkrehel/skills",
+      "pin": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "default": true
+    },
+    {
+      "name": "better-ui",
+      "source": "jakubkrehel/skills",
+      "pin": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "default": true
+    },
+    {
+      "name": "better-typography",
+      "source": "jakubkrehel/skills",
+      "pin": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "default": true
+    },
+    {
+      "name": "better-colors",
+      "source": "jakubkrehel/skills",
+      "pin": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "default": true
+    },
+    {
+      "name": "better-accessibility",
+      "source": "jakubkrehel/skills",
+      "pin": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "default": true
+    },
+    {
+      "name": "better-layout",
+      "source": "jakubkrehel/skills",
+      "pin": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "default": true
+    },
+    {
+      "name": "better-writing",
+      "source": "jakubkrehel/skills",
+      "pin": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "default": true
+    },
+    {
+      "name": "emil-design-eng",
+      "source": "emilkowalski/skills",
+      "pin": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "default": true
+    },
+    {
+      "name": "review-animations",
+      "source": "emilkowalski/skills",
+      "pin": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "default": true
+    },
+    {
+      "name": "improve-animations",
+      "source": "emilkowalski/skills",
+      "pin": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "default": true
+    },
+    {
+      "name": "migrate-oxlint",
+      "source": "oxc-project/oxc",
+      "pin": "6586d515426ab1f591e69ad9269c46a1a0bbabd1",
+      "default": false
     }
-  ]
+  ],
+  "retired": [
+    "web-design-guidelines",
+    "frontend-design"
+  ],
+  "notes": {
+    "pin": "Upstream commit whose files were read before install. skills adds owner/repo#<sha>. `node scripts/setup.mjs pins` shows newer upstream commits; read the diff, then bump the sha. Unpinned entries follow upstream HEAD on `update`.",
+    "retired": "Skills replaced by newer ones: moved to ~/.claude/skills/.disabled on install, never deleted.",
+    "impeccable": "Its launcher script downloads an engine binary from GitHub releases at first run, checked against skill/scripts/engine-checksums.txt in the pinned commit.",
+    "grilling": "grill-me only calls grilling; codebase-design and domain-modeling are used by improve-codebase-architecture."
+  }
 }
