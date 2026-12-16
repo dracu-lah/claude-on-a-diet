@@ -49,9 +49,13 @@
       },
       {
         "id": "11",
-        "type": "git-root-dir",
+        "type": "current-working-dir",
         "color": "brightWhite",
-        "bold": true
+        "bold": true,
+        "metadata": {
+          "abbreviateHome": "true"
+        },
+        "rawValue": true
       },
       {
         "id": "8",

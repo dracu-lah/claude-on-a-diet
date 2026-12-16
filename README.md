@@ -90,7 +90,7 @@ Measured over 14 days: subagents were 66% of tokens (Opus subagents 46%, 192 tur
   `bundles` are folded into one host skill (`architecture`, `better-interface`, `emil-design-eng`) by
   `install --tidy`; `retired` skills move to `skills/.disabled`.
 - ccusage 20.1.2 and ccstatusline 2.2.34 (npm, `--prefix ~/.local`) install with `--tools`; `--settings` sets the one-line
-  status line (left: model, context %, tokens, cost, 5-hour usage block timer; right: project, git branch, +/- lines changed, ahead/behind) and places `config/ccstatusline.json`. Restart Claude Code after.
+  status line (left: model, context %, tokens, cost, 5-hour usage block timer; right: project path (~/...), git branch, +/- lines changed, ahead/behind) and places `config/ccstatusline.json`. Restart Claude Code after.
 - Graphify (`manifest/tools.json`): `node scripts/setup.mjs install --tools` runs `pipx install graphifyy==0.9.130` and
   `graphify install`, then strips the CLAUDE.md block it appends. It adds no hooks. Build a graph per project with
   `graphify update .` (tree-sitter, no LLM) and gitignore `graphify-out/`. Never `graphify extract` or `/graphify` on docs.
