@@ -35,6 +35,15 @@
         "color": "yellow"
       },
       {
+        "id": "12",
+        "type": "separator"
+      },
+      {
+        "id": "13",
+        "type": "block-timer",
+        "color": "blue"
+      },
+      {
         "id": "10",
         "type": "flex-separator"
       },
@@ -52,6 +61,16 @@
         "id": "9",
         "type": "git-branch",
         "color": "magenta"
+      },
+      {
+        "id": "14",
+        "type": "git-changes",
+        "color": "yellow"
+      },
+      {
+        "id": "15",
+        "type": "git-ahead-behind",
+        "color": "cyan"
       }
     ],
     [],
