@@ -24,7 +24,7 @@
       "package": "ccstatusline",
       "version": "2.2.34",
       "bin": "ccstatusline",
-      "note": "Claude Code status line (github.com/sirmalloc/ccstatusline). Layout is config/ccstatusline.json, placed at ~/.config/ccstatusline/settings.json by --settings; settings.json statusLine runs `ccstatusline`."
+      "note": "Claude Code status line (github.com/sirmalloc/ccstatusline). Layout (project and branch on the right) is config/ccstatusline.json, placed at ~/.config/ccstatusline/settings.json by --settings; settings.json statusLine runs `ccstatusline`."
     }
   ]
 }

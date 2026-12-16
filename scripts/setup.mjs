@@ -314,7 +314,7 @@ function install() {
   }
   if (flag('settings')) {
     installSettings(flag('hooks'));
-    // ccstatusline layout (model, context %, tokens, cost, git branch); it reads its own file, not settings.json
+    // ccstatusline layout (left: model, context %, tokens, cost; right: project, git branch); it reads its own file, not settings.json
     if (!DRY) { const d = path.join(process.env.XDG_CONFIG_HOME || path.join(HOME, '.config'), 'ccstatusline'); fs.mkdirSync(d, { recursive: true }); fs.copyFileSync(path.join(CFG, 'ccstatusline.json'), path.join(d, 'settings.json')); log('+ ccstatusline/settings.json'); }
   }
   if (flag('own-skills')) {

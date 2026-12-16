@@ -35,6 +35,16 @@
         "color": "yellow"
       },
       {
+        "id": "10",
+        "type": "flex-separator"
+      },
+      {
+        "id": "11",
+        "type": "git-root-dir",
+        "color": "brightWhite",
+        "bold": true
+      },
+      {
         "id": "8",
         "type": "separator"
       },
